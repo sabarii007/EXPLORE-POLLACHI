@@ -4,17 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Explore Pollachi </title>
+  
 
 
     <title>Explore Pollachi</title>
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌴</text></svg>">
     <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="add-place.css">
     <script src="global-place-data.js" defer></script>
+    <script src="add-place.js" defer></script>
     <script src="global-search.js" defer></script>
+    
     <script src="filter.js" defer></script>
     <script src="index.js" defer></script>
+</head>
 
 <body>
     <div class="header" id="header">
@@ -82,61 +86,61 @@
         </section>
         <section class="categories" id="categories">
             <a href="entertainment.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list">
                     <img src="pollachi_icons_hd_1024px/theatres.webp" alt="">
                     <p>Theatres</p>
                 </div>
             </a>
             <a href="cafe.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list">
                     <img src="pollachi_icons_hd_1024px/cafes.webp" alt="">
                     <p>Cafes</p>
                 </div>
             </a>
             <a href="hotel.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list" >
                     <img src="pollachi_icons_hd_1024px/hotels.webp" alt="">
                     <p>Hotels</p>
                 </div>
             </a>
             <a href="hotel.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list" >
                     <img src="pollachi_icons_hd_1024px/restaurants.webp" alt="">
                     <p>Restaurants</p>
                 </div>
             </a>
             <a href="place.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list">
                     <img src="pollachi_icons_hd_1024px/tourist_places.webp" alt="">
                     <p>Tourist Places</p>
                 </div>
             </a>
             <a href="shopping.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list">
                     <img src="pollachi_icons_hd_1024px/shopping.webp" alt="">
                     <p>Shopping</p>
                 </div>
             </a>
             <a href="hospital.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list" >
                     <img src="pollachi_icons_hd_1024px/hospitals.webp" alt="">
                     <p>Hospitals</p>
                 </div>
             </a>
             <a href="education.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list" >
                     <img src="pollachi_icons_hd_1024px/colleges.webp" alt="">
                     <p>Colleges</p>
                 </div>
             </a>
             <a href="transport.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list">
                     <img src="pollachi_icons_hd_1024px/transport.webp" alt="">
                     <p>Transport</p>
                 </div>
             </a>
             <a href="service.html">
-                <div class="categories-list" id="categories-list">
+                <div class="categories-list">
                     <img src="pollachi_icons_hd_1024px/essential_services.webp" alt="">
                     <p>Essential Services</p>
                 </div>
@@ -152,17 +156,17 @@
                 <p>Discover popular places with location,ratings and details.</p>
             </section>
 
-            <section class="Category-btn">
-                <button class="filter-btn active" id="filter-btn">All</button>
-                <button class="filter-btn" id="filter-btn">Theatres</button>
-                <button class="filter-btn" id="filter-btn">Hotels & Restaurants</button>
-                <button class="filter-btn" id="filter-btn">Tourist Places</button>
-                <button class="filter-btn" id="filter-btn">Colleges</button>
+            <section class="Category-btn filter-pills">
+                <button class="filter-btn active pill">All</button>
+                <button class="filter-btn pill">Theatres</button>
+                <button class="filter-btn pill" >Hotels & Restaurants</button>
+                <button class="filter-btn pill" >Places</button>
+                <button class="filter-btn pill" >Colleges</button>
             </section>
         </div>
 
         <div class="place-container" id="place-container">
-            <section class="place-card" id="place-card">
+            <section class="place-card filter-card" >
                 <img src="muruglaya_theatre.webp" alt="">
                 <section class="card-text">
                     <h3>Muruglaya Theatre</h3>
@@ -184,7 +188,7 @@
                     </nav>
                 </section>
             </section>
-            <section class="place-card" id="place-card">
+            <section class="place-card filter-card">
                 <img src="hotels&restaurantsimages/Madhava Inn.webp" alt="">
                 <section class="card-text">
                     <h3>Hotel Madhava Inn</h3>
@@ -207,7 +211,7 @@
 
                 </section>
             </section>
-            <section class="place-card" id="place-card">
+            <section class="place-card filter-card">
                 <img src="dmart.webp" alt="">
                 <nav class="card-text">
                     <h3>DMart Pollachi</h3>
@@ -228,7 +232,7 @@
                         style="background-color: #017926; color: white;">View Details →</a>
                 </section>
             </section>
-            <section class="place-card" id="place-card">
+            <section class="place-card filter-card">
                 <img src="aliyardam.webp" alt="">
                 <nav class="card-text">
                     <h3>Aliyar Dam</h3>
@@ -243,12 +247,12 @@
                         <a href="https://www.google.com/maps/search/?api=1&query=Aliyar+Dam+Pollachi" target="_blank"
                             rel="noopener" style="background: #e4f6e8; color: #087d43;">View on
                             Map</a>
-                        <a href="#" class="details-btn" data-place="aliyar"
+                        <a href="#" class="details-btn" data-place="dmart"
                             style="background-color: #017926; color: white;">View Details →</a>
                     </section>
                 </nav>
             </section>
-            <section class="place-card" id="place-card">
+            <section class="place-card filter-card">
                 <img src="educationimages/P. A. College.webp" alt="">
                 <section class="card-text">
                     <h3>P.A. College of Engineering and Technology (PACET)</h3>
@@ -494,7 +498,7 @@ color: #087d43;">📞 Call</a>
         </div>
     </div>
 
-    <script src="index.js"></script>
+    
 </body>
 
 </html>

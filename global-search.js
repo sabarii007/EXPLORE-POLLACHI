@@ -23,7 +23,8 @@ const categoryPages = {
     "Government Office": "government.html",
     "Government Service": "government.html",
     "Repair & Maintenance": "repair.html",
-    "Petrol Pump": "essential-services.html"
+    "Petrol Pump": "essential-services.html",
+    "Auto LPG Station": "essential-services.html"
 };
 
 const searchData = (typeof places !== "undefined" ? Object.entries(places) : []).map(([key, data]) => ({

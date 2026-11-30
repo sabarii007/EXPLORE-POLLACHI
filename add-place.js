@@ -1,0 +1,450 @@
+(function () {
+    var firstCard = document.querySelector(".filter-card");
+    if (!firstCard || typeof places === "undefined") return;
+
+    var STORE_KEY = "customPlaces";
+    var page = location.pathname.split("/").pop() || "index.html";
+    var grid = firstCard.parentElement;
+    var cardClass = firstCard.className;
+    var textEl = firstCard.querySelector(".card-text");
+    var optEl = firstCard.querySelector(".card-option");
+    var btnEl = firstCard.querySelector(".card-button");
+    var textTag = textEl ? textEl.tagName.toLowerCase() : "section";
+    var optTag = optEl ? optEl.tagName.toLowerCase() : "nav";
+    var btnTag = btnEl ? btnEl.tagName.toLowerCase() : "nav";
+    var isAdmin = /[?&]admin\b/.test(location.search);
+
+    function escapeHtml(s) {
+        return String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function loadSaved() {
+        try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+        catch (e) { return []; }
+    }
+
+    function saveAll(list) {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); return true; }
+        catch (e) { return false; }
+    }
+
+    function fmtReviews(r) {
+        r = String(r || "").trim();
+        if (!r) return "";
+        return /review/i.test(r) ? r : r + " reviews";
+    }
+
+    function placeholderHtml(name) {
+        return '<div class="ap-noimg">' + escapeHtml(name) + "</div>";
+    }
+
+    function cardHtml(key, d) {
+        var tags = (d.facilities || []).slice(0, 5).map(function (f) {
+            return "<span>" + escapeHtml(f) + "</span>";
+        }).join("");
+
+        var img = d.image
+            ? '<img class="ap-img" src="' + escapeHtml(d.image) + '" alt="' + escapeHtml(d.name) + '" loading="lazy">'
+            : placeholderHtml(d.name);
+
+        var rating = d.rating
+            ? "<p>⭐ " + escapeHtml(d.rating) + (d.reviews ? " (" + escapeHtml(d.reviews) + ")" : "") + "</p>"
+            : "";
+
+        return '<section class="' + escapeHtml(cardClass) + '">' + img +
+            "<" + textTag + ' class="card-text">' +
+            "<h3>" + escapeHtml(d.name) + "</h3>" +
+            rating +
+            "<p>📍 " + escapeHtml(d.location) + "</p>" +
+            "<" + optTag + ' class="card-option">' + tags + "</" + optTag + ">" +
+            "<" + btnTag + ' class="card-button">' +
+            '<a href="' + escapeHtml(d.map) + '" target="_blank" rel="noopener noreferrer" style="background: #e4f6e8; color: #087d43;">View on Map</a>' +
+            '<a href="#" class="details-btn" data-place="' + escapeHtml(key) + '" style="background-color: #017926; color: white;">View Details →</a>' +
+            "</" + btnTag + "></" + textTag + "></section>";
+    }
+
+    document.addEventListener("error", function (e) {
+        var t = e.target;
+        if (!t || t.tagName !== "IMG" || !t.classList.contains("ap-img")) return;
+        t.insertAdjacentHTML("afterend", placeholderHtml(t.alt));
+        t.remove();
+    }, true);
+
+    var fileKeys = Object.keys(places);
+
+    loadSaved().forEach(function (record) {
+        if (!places[record.key]) places[record.key] = record.data;
+    });
+
+    Object.keys(places).forEach(function (key) {
+        if (places[key].page === page) places[key].reviews = fmtReviews(places[key].reviews);
+    });
+
+    Object.keys(places).forEach(function (key) {
+        var p = places[key];
+        if (p.page !== page) return;
+        if (document.querySelector('.details-btn[data-place="' + key + '"]')) return;
+        grid.insertAdjacentHTML("beforeend", cardHtml(key, p));
+    });
+
+    grid.querySelectorAll(".ap-img").forEach(function (img) {
+        if (img.complete && img.naturalWidth === 0) {
+            img.insertAdjacentHTML("afterend", placeholderHtml(img.alt));
+            img.remove();
+        }
+    });
+
+    if (!isAdmin) return;
+
+    loadSaved().forEach(function (record) {
+        var key = record.key;
+        var btn = document.querySelector('.details-btn[data-place="' + key + '"]');
+        var card = btn ? btn.closest(".filter-card") : null;
+        if (!card) return;
+        if (getComputedStyle(card).position === "static") card.style.position = "relative";
+
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "ap-del";
+        del.textContent = "🗑 Delete";
+        del.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var inFile = fileKeys.indexOf(key) !== -1;
+            var msg = 'Delete "' + places[key].name + '"?' + (inFile
+                ? "\n\nIthu global-place-data.js-layum irukku. Andha file-la irundhu '" + key + "' entry-ya neeye remove pannanum."
+                : "");
+            if (!confirm(msg)) return;
+            saveAll(loadSaved().filter(function (r) { return r.key !== key; }));
+            location.reload();
+        });
+        card.appendChild(del);
+    });
+
+    var SITE_PAGES = [
+        { file: "index.html", label: "🏠 Home (Featured)" },
+        { file: "hotel.html", label: "🍽️ Hotels & Restaurants" },
+        { file: "cafe.html", label: "☕ Cafes" },
+        { file: "entertainment.html", label: "🎬 Theatres / Entertainment" },
+        { file: "place.html", label: "🏞️ Tourist Places" },
+        { file: "education.html", label: "🎓 Education" },
+        { file: "shopping.html", label: "🛍️ Shopping" },
+        { file: "hospital.html", label: "🏥 Hospitals" },
+        { file: "banking.html", label: "🏦 Banking" },
+        { file: "transport.html", label: "🚌 Transport" },
+        { file: "government.html", label: "🏛️ Government" },
+        { file: "repair.html", label: "🔧 Repair & Maintenance" },
+        { file: "essential-services.html", label: "⛽ Essential Services" }
+    ];
+
+    function pageLabel(file) {
+        var hit = SITE_PAGES.filter(function (p) { return p.file === file; })[0];
+        return hit ? hit.label : file;
+    }
+
+    function categoriesFor(file) {
+        var found = {};
+        var map = typeof categoryPages !== "undefined" ? categoryPages : {};
+        Object.keys(map).forEach(function (c) {
+            if (file === "index.html" || map[c] === file) found[c] = true;
+        });
+        Object.keys(places).forEach(function (k) {
+            var c = places[k].category;
+            if (!c) return;
+            if (file === "index.html" || map[c] === file || places[k].page === file) found[c] = true;
+        });
+        return Object.keys(found);
+    }
+
+    function makeKey(name) {
+        var base = name.toLowerCase().replace(/[^a-z0-9]/g, "") || "place";
+        var key = base;
+        var n = 2;
+        while (places[key]) { key = base + n; n++; }
+        return key;
+    }
+
+    function lines(text) {
+        return text.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+
+    function dataCode(key, d) {
+        var q = function (s) { return JSON.stringify(s); };
+        return [
+            "    " + key + ": {",
+            "        name: " + q(d.name) + ",",
+            "        category: " + q(d.category) + ",",
+            "        page: " + q(d.page) + ",",
+            "        image: " + q(d.image) + ",",
+            "        subImages: [" + d.subImages.map(q).join(", ") + "],",
+            "        rating: " + q(d.rating) + ",",
+            "        reviews: " + q(d.reviews) + ",",
+            "        location: " + q(d.location) + ",",
+            "        description: " + q(d.description) + ",",
+            "        opening: " + q(d.opening) + ",",
+            "        entry: " + q(d.entry) + ",",
+            "        bestTime: " + q(d.bestTime) + ",",
+            "        facilities: [" + d.facilities.map(q).join(", ") + "],",
+            "        phone: " + q(d.phone) + ",",
+            "        map: " + q(d.map),
+            "    },"
+        ].join("\n");
+    }
+
+    function copyText(text, btn) {
+        var done = function () { btn.textContent = "Copied ✓"; };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done);
+            return;
+        }
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        done();
+    }
+
+    var openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = "ap-open";
+    openBtn.textContent = "➕ Add Place";
+    document.body.appendChild(openBtn);
+
+    var overlay = document.createElement("div");
+    overlay.className = "ap-overlay";
+    overlay.innerHTML =
+        '<div class="ap-modal">' +
+        '<div class="ap-head"><h3>Add New Place</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
+        '<form class="ap-form">' +
+        '<label>Place name *<input name="name" required></label>' +
+        '<label>Select Page: *<select name="page" class="ap-page" required></select></label>' +
+        '<label>Category *<input name="category" list="apCats" required placeholder="Transport"></label>' +
+        '<datalist id="apCats"></datalist>' +
+        '<label>Main image (Choose a file from your device)<input type="file" name="imageFile" accept="image/*"></label>' +
+        '<img class="ap-preview" alt="" hidden>' +
+        '<label>Or enter the main image path manually<input name="image" placeholder="transportimages/pollachi-bus-stand.webp"></label>' +
+        '<label>Sub images (max 4, optional)<input type="file" name="subFiles" accept="image/*" multiple></label>' +
+        '<label>Or enter sub image paths, one per line<textarea name="subImages" rows="3" placeholder="popupimages/bus1.jpg"></textarea></label>' +
+        '<div class="ap-row"><label>Rating<input name="rating" placeholder="3.7"></label>' +
+        '<label>Reviews<input name="reviews" placeholder="5,116 reviews"></label></div>' +
+        '<label>Location *<input name="location" required placeholder="Palakkad Road, Pollachi, Tamil Nadu - 642001"></label>' +
+        '<label>Description *<textarea name="description" rows="3" required></textarea></label>' +
+        '<div class="ap-row"><label>Opening<input name="opening" placeholder="24 Hours"></label>' +
+        '<label>Entry<input name="entry" placeholder="Free Entry"></label>' +
+        '<label>Best time<input name="bestTime" placeholder="Morning - Evening"></label></div>' +
+        '<label>Facilities (Separate each item with a comma)<input name="facilities" placeholder="Government Buses, Private Buses"></label>' +
+        '<label>Phone<input name="phone" type="tel"></label>' +
+        '<label>Google Maps link (Auto-generated if not provided)<input name="map"></label>' +
+        '<button type="submit" class="ap-submit">Add Place</button>' +
+        "</form>" +
+        '<div class="ap-result" hidden></div>' +
+        "</div>";
+    document.body.appendChild(overlay);
+
+    var form = overlay.querySelector(".ap-form");
+    var result = overlay.querySelector(".ap-result");
+    var datalist = overlay.querySelector("#apCats");
+    var pageSelect = overlay.querySelector(".ap-page");
+    var categoryInput = form.elements.category;
+    var autoCategory = "";
+
+    pageSelect.innerHTML = SITE_PAGES.map(function (p) {
+        return '<option value="' + escapeHtml(p.file) + '">' + escapeHtml(p.label) + "</option>";
+    }).join("");
+
+    function refreshCategories() {
+        var cats = categoriesFor(pageSelect.value);
+        datalist.innerHTML = cats.map(function (c) {
+            return '<option value="' + escapeHtml(c) + '"></option>';
+        }).join("");
+        if (pageSelect.value !== "index.html" && cats.length &&
+            (!categoryInput.value || categoryInput.value === autoCategory)) {
+            categoryInput.value = cats[0];
+            autoCategory = cats[0];
+        } else if (categoryInput.value === autoCategory) {
+            categoryInput.value = "";
+            autoCategory = "";
+        }
+    }
+
+    pageSelect.addEventListener("change", refreshCategories);
+
+    function openModal() {
+        pageSelect.value = SITE_PAGES.some(function (p) { return p.file === page; }) ? page : "index.html";
+        autoCategory = "";
+        categoryInput.value = "";
+        refreshCategories();
+        form.hidden = false;
+        result.hidden = true;
+        overlay.classList.add("ap-show");
+    }
+
+    function closeModal() {
+        overlay.classList.remove("ap-show");
+    }
+
+    openBtn.addEventListener("click", openModal);
+    overlay.querySelector(".ap-x").addEventListener("click", closeModal);
+    overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) closeModal();
+    });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeModal();
+    });
+
+    var IMAGE_FOLDER = "popupimages/";
+    var preview = form.querySelector(".ap-preview");
+
+    form.elements.imageFile.addEventListener("change", function () {
+        var file = this.files[0];
+        if (!file) {
+            preview.hidden = true;
+            return;
+        }
+        preview.src = URL.createObjectURL(file);
+        preview.hidden = false;
+    });
+
+    function readResized(file, maxSide, quality) {
+        return new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onerror = reject;
+            reader.onload = function () {
+                var img = new Image();
+                img.onerror = reject;
+                img.onload = function () {
+                    var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                    var canvas = document.createElement("canvas");
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    var ctx = canvas.getContext("2d");
+                    ctx.fillStyle = "#fff";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL("image/jpeg", quality));
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function showResult(key, d, stored, fileData, downloads) {
+        var data = dataCode(key, fileData);
+
+        result.innerHTML =
+            "<p class=\"ap-ok\">" + (stored
+                ? "✅ Place add aayiduchu (" + escapeHtml(pageLabel(d.page)) + " page-la). Intha browser-la mattum theriyum."
+                : "⚠️ Browser storage full / blocked. Keela irukkura code-a paste pannanum.") + "</p>" +
+            "<p>Ellarukkum theriyanum na, intha oru entry-ya mattum global-place-data.js-la (const places = { ... } kulla) paste pannu. HTML thevai illa.</p>" +
+            '<textarea readonly rows="10" class="ap-data-code"></textarea>' +
+            '<button type="button" class="ap-copy" data-target=".ap-data-code">Copy data entry</button>' +
+            (downloads.length
+                ? "<h4>Images</h4><p class=\"ap-note\">Intha images-ah download panni GitHub-la <b>" + IMAGE_FOLDER + "</b> folder-la upload pannu. File peru maathaadha, data entry-la adhe peru dhaan irukku.</p><div class=\"ap-downloads\"></div>"
+                : "<p class=\"ap-note\">Image file-ah GitHub-la andha folder-la upload panna marakkaadha.</p>") +
+            '<button type="button" class="ap-done">Done</button>';
+
+        result.querySelector(".ap-data-code").value = data;
+
+        var box = result.querySelector(".ap-downloads");
+        downloads.forEach(function (item) {
+            var a = document.createElement("a");
+            a.className = "ap-copy ap-dl";
+            a.href = item.url;
+            a.download = item.name;
+            a.textContent = "⬇ " + item.name;
+            box.appendChild(a);
+        });
+
+        result.querySelectorAll(".ap-copy[data-target]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                copyText(result.querySelector(btn.dataset.target).value, btn);
+            });
+        });
+
+        result.querySelector(".ap-done").addEventListener("click", function () {
+            if (d.page === page) location.reload();
+            else location.href = d.page + "?admin";
+        });
+
+        form.hidden = true;
+        result.hidden = false;
+    }
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var f = form.elements;
+        var name = f.name.value.trim();
+        var key = makeKey(name);
+        var mainFile = f.imageFile.files[0];
+        var subFiles = Array.prototype.slice.call(f.subFiles.files, 0, 4);
+        var typedPath = f.image.value.trim();
+        var typedSubs = lines(f.subImages.value);
+        var submitBtn = form.querySelector(".ap-submit");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
+
+        Promise.all([
+            mainFile ? readResized(mainFile, 1000, 0.8) : Promise.resolve(""),
+            Promise.all(subFiles.map(function (file) { return readResized(file, 800, 0.75); }))
+        ]).then(function (res) {
+            var mainData = res[0];
+            var subData = res[1];
+
+            var base = {
+                name: name,
+                category: f.category.value.trim(),
+                page: f.page.value,
+                rating: f.rating.value.trim(),
+                reviews: fmtReviews(f.reviews.value),
+                location: f.location.value.trim(),
+                description: f.description.value.trim(),
+                opening: f.opening.value.trim() || "Not Available",
+                entry: f.entry.value.trim() || "Not Available",
+                bestTime: f.bestTime.value.trim() || "Not Available",
+                facilities: f.facilities.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean),
+                phone: f.phone.value.trim(),
+                map: f.map.value.trim() ||
+                    "https://www.google.com/maps/search/?api=1&query=" +
+                    encodeURIComponent(name + " Pollachi").replace(/%20/g, "+")
+            };
+
+            var d = Object.assign({}, base, {
+                image: mainData || typedPath,
+                subImages: subData.concat(typedSubs)
+            });
+
+            var fileData = Object.assign({}, base, {
+                image: mainFile ? IMAGE_FOLDER + key + ".jpg" : typedPath,
+                subImages: subFiles.map(function (x, i) {
+                    return IMAGE_FOLDER + key + "-" + (i + 1) + ".jpg";
+                }).concat(typedSubs)
+            });
+
+            var downloads = [];
+            if (mainData) downloads.push({ name: key + ".jpg", url: mainData });
+            subData.forEach(function (url, i) {
+                downloads.push({ name: key + "-" + (i + 1) + ".jpg", url: url });
+            });
+
+            var list = loadSaved();
+            list.push({ key: key, page: d.page, data: d });
+            var stored = saveAll(list);
+
+            showResult(key, d, stored, fileData, downloads);
+            form.reset();
+            preview.hidden = true;
+        }).catch(function () {
+            alert("Image read aagala. Vera image try pannu.");
+        }).then(function () {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Add Place";
+        });
+    });
+})();

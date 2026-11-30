@@ -7,6 +7,11 @@
     // ---------- Pill label -> match rule ----------
     // Key = pill label (emoji illama, lowercase). Value = RegExp or function(text, card)
     const RULES = {
+        // Home page filters
+        "theatres": /theatre|theater/,
+        "hotels & restaurants": /hotel|restaurant/,
+        "places": /tourist|\bdam\b|view point/,
+        "colleges": /college|engineering/,
         // Theatres
         "4k": /\b4k\b/,
         "dolby atmos": /dolby/,

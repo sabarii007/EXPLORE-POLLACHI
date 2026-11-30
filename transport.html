@@ -6,11 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Transports in Pollachi</title>
     <link rel="stylesheet" href="transport.css">
-    <script src="transport.js" defer></script>
-    <script src="index.js" defer></script>
-    <script src="filter.js" defer></script>
+    <link rel="stylesheet" href="add-place.css">
     <script src="global-place-data.js" defer></script>
+    <script src="add-place.js" defer></script>
     <script src="global-search.js" defer></script>
+    <script src="filter.js" defer></script>
+    <script src="index.js" defer></script>
+    <script src="transport.js" defer></script>
 </head>
 
 <body>
@@ -385,80 +387,7 @@ color: #087d43;">📞 Call</a>
     </div>
 
 
-    <!-- POP UP SCREEN -->
 
-    <div class="popup-overlay" id="popup">
-
-        <div class="popup-container">
-            <section class="image-section">
-                <div class="main-image">
-                    <img src="aliyardam.webp" alt="" id="popupMainImage">
-                </div>
-                <div class="sub-image" id="popupGallery">
-                    <img src="" alt="">
-                    <img src="" alt="">
-                    <img src="" alt="">
-                    <img src="" alt="">
-
-                </div>
-            </section>
-
-            <section class="text-section">
-                <div class="close-section">
-                    <span style="background-color: #D2FCC0; border-radius: 20px; padding: 5px; font-size: 10px;"
-                        id="popupCategory"></span>
-                    <button id="closebtn">✕</button>
-                </div>
-                <div class="text-section-title">
-                    <h2 id="popupName"></h2>
-                    <button id="favBtn" type="button" aria-label="Add to favourites">♡</button>
-                </div>
-                <p id="popupRating"></p>
-                <p id="popupLocation"></p>
-                <p style="margin-top: 10px;" id="popupDescription"></p>
-                <div class="place-information">
-                    <section>
-                        <span>🕒</span>
-                        <nav>
-                            <p id="popupOpeningLabel">Opening Hours</p>
-                            <p id="popupOpening"></p>
-                        </nav>
-                    </section>
-                    <section>
-                        <span>🎟️ </span>
-                        <nav>
-                            <p id="popupEntryLabel">Entry Fee</p>
-                            <p id="popupEntry"></p>
-
-                        </nav>
-                    </section>
-
-                    <section>
-                        <span>📅 </span>
-                        <nav>
-                            <p id="popupBestTimeLabel">Best Time to Visit</p>
-                            <p id="popupBestTime"></p>
-                        </nav>
-                    </section>
-                </div>
-                <hr style="margin-bottom: 10px;">
-                <div class="place-facilities">
-                    <p style="font-weight: 600;">Facilities</p>
-                    <section id="popupFacilities">
-
-                    </section>
-                </div>
-                <hr style="margin-top: 10px; margin-bottom: 10px;">
-
-                <nav style="display: flex;justify-content: center;" class="buttons">
-                    <a id="popupCall" href="#" style="display:none;background: #e4f6e8;
-color: #087d43;">📞 Call</a>
-                    <a class="viewmap-btn" href="" target="_blank" id="popupMap">View on Map</a>
-                </nav>
-            </section>
-
-        </div>
-    </div>
 
 
 </body>

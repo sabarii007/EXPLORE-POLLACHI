@@ -45,126 +45,126 @@ const places = {
         map: "https://www.google.com/maps/search/?api=1&query=Hotel+Madhava+Inn+Pollachi"
     },
     ommurugatech: {
-    name: "Om Muruga Tech",
-    category: "Repair & Maintenance",
-    image: "essentialimages/ommurugatech.png",
-    subImages: [],
-    rating: "4.9",
-    reviews: "167",
-    location: "7, Vijayaraghavan Street, Mahalingapuram, Pollachi - 642002",
-    description: "Home appliance repair and maintenance service specializing in washing machines, refrigerators and AC servicing.",
-    opening: "Listed as Open 24 Hours",
-    entry: "Service Charges Apply",
-    bestTime: "Call Before Visiting",
-    facilities: [
-        "Washing Machine Repair",
-        "Refrigerator Repair",
-        "AC Repair & Service",
-        "Home Appliance Service"
-    ],
-    phone: "090870 03355",
-    map: "https://www.google.com/maps/search/?api=1&query=Om+Muruga+Tech+Pollachi"
-},
-srilakshmidevihomecare: {
-    name: "Sri Lakshmi Devi Home Care",
-    category: "Repair & Maintenance",
-    image: "essentialimages/srilakshmidevihomecare.png",
-    subImages: [],
-    rating: "4.8",
-    reviews: "224",
-    location: "26, Thiruvalluvar Street, Arumugam Nagar, Mahalingapuram, Pollachi - 642002",
-    description: "Doorstep home appliance repair and maintenance service in Pollachi.",
-    opening: "Monday - Saturday: 8:00 AM - 8:30 PM (Tuesday until 7:00 PM)",
-    entry: "Service Charges Apply",
-    bestTime: "Call Before Visiting",
-    facilities: [
-        "AC Repair & Service",
-        "Washing Machine Repair",
-        "Refrigerator Repair",
-        "Microwave Oven Repair",
-        "Water Cooler Service",
-        "Smart TV Repair"
-    ],
-    phone: "95977 93810",
-    map: "https://www.google.com/maps/search/?api=1&query=Sri+Lakshmi+Devi+Home+Care+Pollachi"
-},
-shivaservicecentre: {
-    name: "Shiva Service Centre",
-    category: "Repair & Maintenance",
-    image: "repairimages/shivaservicecentre.png",
-    subImages: [],
-    rating: "5.0",
-    reviews: "16",
-    location: "No. 74, Teppakulam Street, Above Annamalai Tea Traders, Pollachi - 642001",
-    description: "Home electrical appliance repair and servicing centre in Pollachi.",
-    opening: "Monday - Saturday: 8:30 AM - 9:30 PM, Sunday: 8:30 AM - 2:00 PM",
-    entry: "Service Charges Apply",
-    bestTime: "Call Before Visiting",
-    facilities: [
-        "Mixer Grinder Repair",
-        "Wet Grinder Repair",
-        "Iron Box Repair",
-        "Table Fan Repair",
-        "Ceiling Fan Repair",
-        "Gas Stove Repair",
-        "Mixer Jar Repair"
-    ],
-    phone: "9791302375",
-    map: "https://www.google.com/maps/search/?api=1&query=Shiva+Service+Centre+74+Teppakulam+Street+Pollachi"
-},
-bikestation: {
-    name: "Bike Station",
-    category: "Repair & Maintenance",
-    image: "repairimages/bikestation.png",
-    subImages: [],
-    rating: "4.2",
-    reviews: "Not Verified",
-    location: "No. 117, Near LIC, Palakkad Road, Pollachi - 642001",
-    description: "Multi-brand two-wheeler service centre offering bike and scooter repair, maintenance, engine work and breakdown assistance.",
-    opening: "Monday - Saturday: 9:00 AM - 7:30 PM",
-    entry: "Service Charges Apply",
-    bestTime: "Call Before Visiting",
-    facilities: [
-        "🏍️ Multi-Brand Bike Service",
-        "🔧 Engine Repair & Overhauling",
-        "🛢️ Engine Oil Change",
-        "⛓️ Chain Cleaning & Lubrication",
-        "🛞 Wheel Alignment",
-        "🛑 Disc Brake Service",
-        "🔋 Battery Service",
-        "⚡ Electrical Repair",
-        "🚿 Bike Water Wash",
-        "🚨 Breakdown Assistance",
-        "🏠 Doorstep Pickup & Drop"
-    ],
-    phone: "9865551616",
-    map: "https://www.google.com/maps/search/?api=1&query=Bike+Station+117+Palakkad+Road+Pollachi"
-},
-buildingdoctor: {
-    name: "Building Doctor",
-    category: "Repair & Maintenance",
-    image: "repairimages/buildingdoctor.png",
-    subImages: [],
-    rating: "5.0",
-    reviews: "20",
-    location: "111, Raja Mill Road, Opposite Anand Hotel, Vinayagar Kovil, Pollachi - 642001",
-    description: "Professional building waterproofing, water leakage repair and building restoration services in Pollachi.",
-    opening: "Monday - Saturday: 9:00 AM - 7:00 PM",
-    entry: "Service Charges Apply",
-    bestTime: "Call Before Visiting",
-    facilities: [
-        "Terrace Waterproofing",
-        "Roof Leakage Repair",
-        "Bathroom Waterproofing",
-        "Water Tank Waterproofing",
-        "Wall Seepage Treatment",
-        "Crack Filling & Repair",
-        "Building Restoration",
-        "Dampness Treatment"
-    ],
-    phone: "85310 87727",
-    map: "https://www.google.com/maps/search/?api=1&query=Building+Doctor+111+Raja+Mill+Road+Pollachi"
-},
+        name: "Om Muruga Tech",
+        category: "Repair & Maintenance",
+        image: "repairimages/ommurugatech.webp",
+        subImages: [],
+        rating: "4.9",
+        reviews: "167",
+        location: "7, Vijayaraghavan Street, Mahalingapuram, Pollachi - 642002",
+        description: "Home appliance repair and maintenance service specializing in washing machines, refrigerators and AC servicing.",
+        opening: "Listed as Open 24 Hours",
+        entry: "Service Charges Apply",
+        bestTime: "Call Before Visiting",
+        facilities: [
+            "Washing Machine Repair",
+            "Refrigerator Repair",
+            "AC Repair & Service",
+            "Home Appliance Service"
+        ],
+        phone: "090870 03355",
+        map: "https://www.google.com/maps/search/?api=1&query=Om+Muruga+Tech+Pollachi"
+    },
+    srilakshmidevihomecare: {
+        name: "Sri Lakshmi Devi Home Care",
+        category: "Repair & Maintenance",
+        image: "repairimages/homecare.webp",
+        subImages: [],
+        rating: "4.8",
+        reviews: "224",
+        location: "26, Thiruvalluvar Street, Arumugam Nagar, Mahalingapuram, Pollachi - 642002",
+        description: "Doorstep home appliance repair and maintenance service in Pollachi.",
+        opening: "Monday - Saturday: 8:00 AM - 8:30 PM (Tuesday until 7:00 PM)",
+        entry: "Service Charges Apply",
+        bestTime: "Call Before Visiting",
+        facilities: [
+            "AC Repair & Service",
+            "Washing Machine Repair",
+            "Refrigerator Repair",
+            "Microwave Oven Repair",
+            "Water Cooler Service",
+            "Smart TV Repair"
+        ],
+        phone: "95977 93810",
+        map: "https://www.google.com/maps/search/?api=1&query=Sri+Lakshmi+Devi+Home+Care+Pollachi"
+    },
+    shivaservicecentre: {
+        name: "Shiva Service Centre",
+        category: "Repair & Maintenance",
+        image: "repairimages/sivaservice.jpg",
+        subImages: [],
+        rating: "5.0",
+        reviews: "16",
+        location: "No. 74, Teppakulam Street, Above Annamalai Tea Traders, Pollachi - 642001",
+        description: "Home electrical appliance repair and servicing centre in Pollachi.",
+        opening: "Monday - Saturday: 8:30 AM - 9:30 PM, Sunday: 8:30 AM - 2:00 PM",
+        entry: "Service Charges Apply",
+        bestTime: "Call Before Visiting",
+        facilities: [
+            "Mixer Grinder Repair",
+            "Wet Grinder Repair",
+            "Iron Box Repair",
+            "Table Fan Repair",
+            "Ceiling Fan Repair",
+            "Gas Stove Repair",
+            "Mixer Jar Repair"
+        ],
+        phone: "9791302375",
+        map: "https://www.google.com/maps/search/?api=1&query=Shiva+Service+Centre+74+Teppakulam+Street+Pollachi"
+    },
+    bikestation: {
+        name: "Bike Station",
+        category: "Repair & Maintenance",
+        image: "repairimages/Bike Station.avif",
+        subImages: [],
+        rating: "4.2",
+        reviews: "Not Verified",
+        location: "No. 117, Near LIC, Palakkad Road, Pollachi - 642001",
+        description: "Multi-brand two-wheeler service centre offering bike and scooter repair, maintenance, engine work and breakdown assistance.",
+        opening: "Monday - Saturday: 9:00 AM - 7:30 PM",
+        entry: "Service Charges Apply",
+        bestTime: "Call Before Visiting",
+        facilities: [
+            "🏍️ Multi-Brand Bike Service",
+            "🔧 Engine Repair & Overhauling",
+            "🛢️ Engine Oil Change",
+            "⛓️ Chain Cleaning & Lubrication",
+            "🛞 Wheel Alignment",
+            "🛑 Disc Brake Service",
+            "🔋 Battery Service",
+            "⚡ Electrical Repair",
+            "🚿 Bike Water Wash",
+            "🚨 Breakdown Assistance",
+            "🏠 Doorstep Pickup & Drop"
+        ],
+        phone: "9865551616",
+        map: "https://www.google.com/maps/search/?api=1&query=Bike+Station+117+Palakkad+Road+Pollachi"
+    },
+    buildingdoctor: {
+        name: "Building Doctor",
+        category: "Repair & Maintenance",
+        image: "repairimages/BuildingDoctorPollachi.jpg",
+        subImages: [],
+        rating: "5.0",
+        reviews: "20",
+        location: "111, Raja Mill Road, Opposite Anand Hotel, Vinayagar Kovil, Pollachi - 642001",
+        description: "Professional building waterproofing, water leakage repair and building restoration services in Pollachi.",
+        opening: "Monday - Saturday: 9:00 AM - 7:00 PM",
+        entry: "Service Charges Apply",
+        bestTime: "Call Before Visiting",
+        facilities: [
+            "Terrace Waterproofing",
+            "Roof Leakage Repair",
+            "Bathroom Waterproofing",
+            "Water Tank Waterproofing",
+            "Wall Seepage Treatment",
+            "Crack Filling & Repair",
+            "Building Restoration",
+            "Dampness Treatment"
+        ],
+        phone: "85310 87727",
+        map: "https://www.google.com/maps/search/?api=1&query=Building+Doctor+111+Raja+Mill+Road+Pollachi"
+    },
 
     dmart: {
         name: "DMart Pollachi",
@@ -510,7 +510,7 @@ buildingdoctor: {
     mcet: {
         name: "Dr. Mahalingam College of Engineering and Technology (MCET)",
         category: "College",
-        image: "educationimages/mcet.png",
+        image: "educationimages/MCET Campus.webp",
         subImages: [
             "popupimages/mcet1.webp",
             "popupimages/mcet2.webp",
@@ -532,7 +532,7 @@ buildingdoctor: {
     ngmcollege: {
         name: "Nallamuthu Gounder Mahalingam College (NGM College)",
         category: "College",
-        image: "educationimages/ngmcollege.png",
+        image: "educationimages/ngm college.webp",
         subImages: [
             "popupimages/ngm1.webp",
             "popupimages/ngm2.jpg",
@@ -555,7 +555,7 @@ buildingdoctor: {
     npc: {
         name: "Nachimuthu Polytechnic College (NPC)",
         category: "College",
-        image: "educationimages/npc.png",
+        image: "educationimages/npc polytechnic.webp",
         subImages: [
             "popupimages/npt1.webp",
             "popupimages/npt2.webp",
@@ -596,29 +596,29 @@ buildingdoctor: {
     },
 
     westpolicestation: {
-       name: "Pollachi West Police Station",
-    category: "Police Station",
-    image: "serviceimages/police station.webp",
-    subImages: [
-        "popupimages/police1.jpg",
-        "popupimages/police2.webp",
-        "popupimages/police3.jpg"
-    ],
-    rating: "Not Available",
-    reviews: "No reviews yet",
-    location: "Palakkad Road, Venkatasa Colony, Pollachi, Tamil Nadu - 642001",
-    description: "A local police station providing law enforcement, public safety, complaint registration and emergency assistance.",
-    opening: "24 Hours",
-    entry: "Public Service",
-    bestTime: "Available 24 Hours",
-    facilities: [
-        "Complaint Registration",
-        "Public Safety",
-        "Police Assistance",
-        "Emergency Response"
-    ],
-    phone: "04259 224633",
-    map: "https://www.google.com/maps/search/?api=1&query=Pollachi+West+Police+Station"
+        name: "Pollachi West Police Station",
+        category: "Police Station",
+        image: "serviceimages/police station.webp",
+        subImages: [
+            "popupimages/police1.jpg",
+            "popupimages/police2.webp",
+            "popupimages/police3.jpg"
+        ],
+        rating: "Not Available",
+        reviews: "No reviews yet",
+        location: "Palakkad Road, Venkatasa Colony, Pollachi, Tamil Nadu - 642001",
+        description: "A local police station providing law enforcement, public safety, complaint registration and emergency assistance.",
+        opening: "24 Hours",
+        entry: "Public Service",
+        bestTime: "Available 24 Hours",
+        facilities: [
+            "Complaint Registration",
+            "Public Safety",
+            "Police Assistance",
+            "Emergency Response"
+        ],
+        phone: "04259 224633",
+        map: "https://www.google.com/maps/search/?api=1&query=Pollachi+West+Police+Station"
     },
 
     governmenthospital: {
@@ -645,7 +645,7 @@ buildingdoctor: {
     becafe: {
         name: "Be Cafe",
         category: "Cafe",
-        image: "cafeimages/becafe.png",
+        image: "cafeimages/BeCafe.webp",
         subImages: [
 
         ],
@@ -664,7 +664,7 @@ buildingdoctor: {
     ascafe: {
         name: "AS Caffe - A Unit of Amutha Surabhi",
         category: "Cafe",
-        image: "cafeimages/ascafe.png",
+        image: "cafeimages/Ascafe.webp",
         subImages: [],
         rating: "4.3",
         reviews: "550 ratings",
@@ -681,7 +681,7 @@ buildingdoctor: {
     teaplanet: {
         name: "The Tea Planet",
         category: "Cafe",
-        image: "cafeimages/teaplanet.png",
+        image: "cafeimages/Tea Shop.webp",
         subImages: [],
         rating: "4.4",
         reviews: "108 reviews",
@@ -697,7 +697,7 @@ buildingdoctor: {
     londonshakes: {
         name: "1950 The London Shakes",
         category: "Cafe",
-        image: "cafeimages/londonshakes.png",
+        image: "cafeimages/The London Shakes Café.webp",
         subImages: [],
         rating: "4.2",
         reviews: "1,397+ ratings",
@@ -713,7 +713,7 @@ buildingdoctor: {
     easybuy: {
         name: "EasyBuy",
         category: "Shopping",
-        image: "shoppingimages/easybuy.png",
+        image: "shoppingimages/Easybuy Store.webp",
         subImages: [],
         rating: "4.7",
         reviews: "Online customer ratings",
@@ -730,7 +730,7 @@ buildingdoctor: {
     max: {
         name: "Max Fashion",
         category: "Shopping",
-        image: "shoppingimages/max.png",
+        image: "shoppingimages/Max Fashion.webp",
         subImages: [],
         rating: "4.0",
         reviews: "Online customer ratings",
@@ -747,7 +747,7 @@ buildingdoctor: {
     srikumaran: {
         name: "Sri Kumaran Super Store",
         category: "Supermarket",
-        image: "shoppingimages/srikumaran.png",
+        image: "shoppingimages/Kumaran Supermarket.webp",
         subImages: [],
         rating: "4.0",
         reviews: "1,040 ratings",
@@ -764,7 +764,7 @@ buildingdoctor: {
     tramasamytextiles: {
         name: "T Ramasamy Textiles",
         category: "Textiles",
-        image: "shoppingimages/tramasamytextiles.png",
+        image: "shoppingimages/Ramasamy Textiles.webp",
         subImages: [],
         rating: "4.0",
         reviews: "662 ratings",
@@ -780,7 +780,7 @@ buildingdoctor: {
     arathana: {
         name: "Arathana Hospital",
         category: "Hospital",
-        image: "hospitalimages/arathana.png",
+        image: "hospitalsimages/arathana.webp",
         subImages: [],
         rating: "4.5",
         reviews: "831 reviews",
@@ -797,7 +797,7 @@ buildingdoctor: {
     srisakthy: {
         name: "Sri Sakthy Medical Care",
         category: "Hospital",
-        image: "hospitalimages/srisakthy.png",
+        image: "hospitalsimages/Sri Sakthy Medical Care Entrance.webp",
         subImages: [],
         rating: "4.9",
         reviews: "1,164 reviews",
@@ -814,7 +814,7 @@ buildingdoctor: {
     mcvhospital: {
         name: "MCV Memorial ENT Trust Hospital",
         category: "ENT Hospital",
-        image: "hospitalimages/mcvhospital.png",
+        image: "hospitalsimages/MCV ENT Trust Hospital Exterior.webp",
         subImages: [],
         rating: "4.8",
         reviews: "1,441 reviews",
@@ -831,7 +831,7 @@ buildingdoctor: {
     prabhuhospital: {
         name: "Prabhu Multi Speciality Hospital",
         category: "Multi Speciality Hospital",
-        image: "hospitalimages/prabhuhospital.png",
+        image: "hospitalsimages/Blue-Hour Prabhu Clinic Entrance.webp",
         subImages: [],
         rating: "4.2",
         reviews: "443 reviews",
@@ -869,7 +869,7 @@ buildingdoctor: {
     ragatravels: {
         name: "Raga Tours & Travels",
         category: "Tours & Travels",
-        image: "transportimages/ragatravels.png",
+        image: "popupimages/travels1.webp",
         subImages: [],
         rating: "4.9",
         reviews: "834 reviews",
@@ -886,7 +886,7 @@ buildingdoctor: {
     passengerautostand: {
         name: "Passenger Auto Stand",
         category: "Auto Stand",
-        image: "transportimages/passengerautostand.png",
+        image: "transportimages/autostand.webp",
         subImages: [],
         rating: "5.0",
         reviews: "3 reviews",
@@ -902,7 +902,7 @@ buildingdoctor: {
     pollachihpo: {
         name: "Pollachi Head Post Office",
         category: "Post Office",
-        image: "bankimages/pollachihpo.png",
+        image: "bankimages/pollachi post office.webp",
         subImages: [],
         rating: "3.4",
         reviews: "75 reviews",
@@ -919,7 +919,7 @@ buildingdoctor: {
     mahalingapurampost: {
         name: "Mahalingapuram Post Office",
         category: "Post Office",
-        image: "bankimages/mahalingapurampost.png",
+        image: "bankimages/magalingapuram postoffice.webp",
         subImages: [],
         rating: "3.3",
         reviews: "12 reviews",
@@ -936,7 +936,7 @@ buildingdoctor: {
     sbi: {
         name: "State Bank of India (SBI)",
         category: "Bank",
-        image: "bankimages/sbi.png",
+        image: "bankimages/sbi bank.webp",
         subImages: [],
         rating: "2.8",
         reviews: "99 reviews",
@@ -953,7 +953,7 @@ buildingdoctor: {
     esafbank: {
         name: "ESAF Small Finance Bank",
         category: "Bank",
-        image: "bankimages/esafbank.png",
+        image: "bankimages/ESAF Small Finance Bank.webp",
         subImages: [],
         rating: "4.7",
         reviews: "26 reviews",
@@ -969,7 +969,7 @@ buildingdoctor: {
     hdfcbank: {
         name: "HDFC Bank",
         category: "Bank",
-        image: "bankimages/hdfcbank.png",
+        image: "bankimages/HDFC Bank.webp",
         subImages: [],
         rating: "Not Verified",
         reviews: "No verified review count",
@@ -985,7 +985,7 @@ buildingdoctor: {
     sreekaliamman: {
         name: "Sree Kaliamman Traders",
         category: "Petrol Pump",
-        image: "petrolimages/sreekaliamman.png",
+        image: "essentialserviceimages/IndianOil Petrol Station.webp",
         subImages: [],
         rating: "4.2",
         reviews: "378 reviews",
@@ -1002,7 +1002,7 @@ buildingdoctor: {
     pollachiassociates: {
         name: "Pollachi Associates",
         category: "Petrol Pump",
-        image: "petrolimages/pollachiassociates.png",
+        image: "essentialserviceimages/Pollachi Associates.webp",
         subImages: [],
         rating: "Not Verified",
         reviews: "No verified review count",
@@ -1019,7 +1019,7 @@ buildingdoctor: {
     nmahalingam: {
         name: "N. Mahalingam & Co.",
         category: "Petrol Pump",
-        image: "petrolimages/nmahalingam.png",
+        image: "essentialserviceimages/N. Mahalingam & Co.webp",
         subImages: [],
         rating: "4.2",
         reviews: "629 reviews",
@@ -1032,45 +1032,46 @@ buildingdoctor: {
         phone: "+91 95855 09456",
         map: "https://www.google.com/maps/search/?api=1&query=N+Mahalingam+and+Co+Petrol+Pump+Pollachi"
     },
-    sreekaliamman: {
-        name: "Sree Kaliamman Traders",
+    jiobp: {
+        name: "Jio-bp Mobility Station",
         category: "Petrol Pump",
-        image: "petrolimages/sreekaliamman.png",
+        image: "essentialserviceimages/Jio-bp Mobility Station.jpeg",
         subImages: [],
-        rating: "4.2",
-        reviews: "378 reviews",
-        location: "Ground Floor, Coimbatore Road, Gandhi Market, Pollachi - 642001",
-        description: "An IndianOil petrol pump in Pollachi providing petrol, diesel and other fuel services for local commuters and travellers.",
-        opening: "6:00 AM - 10:00 PM",
-        entry: "Free Entry",
-        bestTime: "Anytime During Operating Hours",
-        facilities: ["Petrol", "Diesel", "XP95 Fuel", "XP100 Fuel", "Air Filling", "Digital Payment"],
-        phone: "+91 96552 13699",
-        map: "https://www.google.com/maps/search/?api=1&query=Sree+Kaliamman+Traders+Pollachi"
-    },
-
-    pollachiassociates: {
-        name: "Pollachi Associates",
-        category: "Petrol Pump",
-        image: "petrolimages/pollachiassociates.png",
-        subImages: [],
-        rating: "Not Verified",
-        reviews: "No verified review count",
-        location: "Ground Floor, Theppakulam Street, Pollachi - 642001",
-        description: "A Hindustan Petroleum (HPCL) fuel station providing petrol and diesel services to vehicles in Pollachi.",
+        rating: "4.2/5",
+        reviews: "222 reviews",
+        location: "Okkilipalayam, Pollachi",
+        description: "A Jio-bp fuel and mobility station on NH 209 in Okkilipalayam, Pollachi, offering petrol, diesel, lubricants and convenient services for motorists. The station also features convenience facilities for travellers.",
         opening: "24 Hours",
         entry: "Free Entry",
-        bestTime: "Available 24 Hours",
-        facilities: ["Petrol", "Diesel", "Fuel Filling", "Vehicle Refuelling"],
-        phone: "+91 94422 20188",
-        map: "https://www.google.com/maps/search/?api=1&query=Pollachi+Associates+Petrol+Bunk"
+        bestTime: "Anytime",
+        facilities: ["Petrol", "Diesel", "Restroom", "Wild Bean Café", "Convenience Store", "Lubricants", "Card Payment", "UPI Payment", "Parking"],
+        phone: "94430 23818",
+        map: "https://www.google.com/maps/search/?api=1&query=Jio-bp+Mobility+Station+Okkilipalayam+Pollachi"
     },
 
-   
+    greenautogas: {
+        name: "Propel Auto LPG – Green Auto Gas",
+        category: "Auto LPG Station",
+        image: "essentialserviceimages/Propel Auto LPG – Green Auto Gas.webp",
+        subImages: [],
+        rating: "4.1/5",
+        reviews: "114 reviews",
+        location: "Zamin Uthukuli, Pollachi",
+        description: "Propel Auto LPG – Green Auto Gas is an Auto LPG refuelling station located on SH78A in Zamin Uthukuli, Pollachi, serving LPG-compatible cars and autos.",
+        opening: "24 Hours",
+        entry: "Free Entry",
+        bestTime: "Anytime",
+        facilities: ["Auto LPG Filling", "LPG Refuelling", "Car Fuel Service", "Auto Fuel Service", "24 Hours Service", "Safety Measures", "Digital Payment"],
+        phone: "90365 99807",
+        map: "https://www.google.com/maps/search/?api=1&query=Propel+Auto+LPG+Green+Auto+Gas+Pollachi"
+    },
+
+
+
     pollachitalukoffice: {
         name: "Pollachi Taluk Office",
         category: "Government Office",
-        image: "governmentimages/pollachitalukoffice.webp",
+        image: "pollachitalukoffice.webp",
         subImages: [],
         rating: "Not Verified",
         reviews: "No reviews yet",
@@ -1087,7 +1088,7 @@ buildingdoctor: {
     pollachimunicipality: {
         name: "Pollachi Municipality Office",
         category: "Government Office",
-        image: "governmentimages/pollachimunicipality.png",
+        image: "governmentimages/Pollachimunicipality.webp",
         subImages: [],
         rating: "Not Verified",
         reviews: "No reviews yet",
@@ -1104,7 +1105,7 @@ buildingdoctor: {
     subcollectoroffice: {
         name: "Sub Collector Office, Pollachi",
         category: "Government Office",
-        image: "governmentimages/subcollectoroffice.png",
+        image: "governmentimages/subcollector.jpeg",
         subImages: [],
         rating: "Not Verified",
         reviews: "No reviews yet",
@@ -1120,7 +1121,7 @@ buildingdoctor: {
     tangedco: {
         name: "Electricity Board (TANGEDCO)",
         category: "Government Service",
-        image: "governmentimages/tangedco.png",
+        image: "governmentimages/Tamil Nadu Electricity Board Office.webp",
         subImages: [],
         rating: "Not Verified",
         reviews: "No reviews yet",
@@ -1137,7 +1138,7 @@ buildingdoctor: {
     arasusevai: {
         name: "Arasu e-Sevai Centre",
         category: "Government Service",
-        image: "governmentimages/arasusevai.png",
+        image: "governmentimages/e-sevai.jpeg",
         subImages: [],
         rating: "Not Verified",
         reviews: "No reviews yet",
