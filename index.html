@@ -37,7 +37,7 @@
         <section class="search">
             <input type="search" class="searchInput" placeholder="Search places...">
 
-            <div class="suggestions"></div>
+
         </section>
     </div>
 
@@ -60,7 +60,7 @@
                 <span>🔍</span>
                 <input type="search" class="searchInput" placeholder="Search theatres, hotels, restaurants...">
                 <button type="button" class="searchBtn">Search</button>
-                <div class="suggestions"></div>
+
             </div>
 
             <div class="location-info">
@@ -164,64 +164,111 @@
         <div class="place-container" id="place-container">
             <section class="place-card" id="place-card">
                 <img src="muruglaya_theatre.webp" alt="">
-                <div class="place-info" id="place-info">
-                    <p>Murugalaya Theater AC</p>
-                    <span style="display: block;">⭐ 3.9/5 ( 2.3k reviews )</span>
-                    <span style="display: block;">🍿 Theater</span>
-                    <span style="display: block;">📍 Pollachi</span>
-                </div>
-                <a href="#popup" class="details-btn" data-place="murugalaya">
-                    View Details →
-                </a>
+                <section class="card-text">
+                    <h3>Muruglaya Theatre</h3>
+                    <p>⭐ 3.9 (2300+ reviews)</p>
+                    <p>📍 Market Road, Pollachi</p>
+                    <nav class="card-option">
+                        <span>📺 4K</span>
+                        <span> 🔊Dolby Atmos</span>
+                        <span>❄️ AC</span>
+                        <span>🅿️ Parking</span>
+                        <span>🍔 Snacks</span>
+                    </nav>
+                    <nav class="card-button">
+                        <a href="https://www.google.com/maps/search/?api=1&query=Murugalaya+Vishal+Cinemas+Pollachi"
+                            target="_blank" style="background: #e4f6e8;
+    color: #087d43;">View on Map</a>
+                        <a href="#" style="background-color: #017926; color: white;" class="details-btn"
+                            data-place="murugalaya">View Details →</a>
+                    </nav>
+                </section>
             </section>
             <section class="place-card" id="place-card">
                 <img src="hotels&restaurantsimages/Madhava Inn.webp" alt="">
-                <div class="place-info" id="place-info">
-                    <p>Hotel Madhava Inn</p>
-                    <span style="display: block;">⭐ 4.1/5 ( 1.4k reviews )</span>
-                    <span style="display: block;">🏨 Hotel & Restaurant</span>
-                    <span style="display: block;">📍 Pollachi</span>
-                </div>
-                <a href="#popup" class="details-btn" data-place="madhava">
-                    View Details →
-                </a>
+                <section class="card-text">
+                    <h3>Hotel Madhava Inn</h3>
+                    <p>⭐ 4.3 (1300+ reviews)</p>
+                    <p>📍 Coimbatore Road, Pollachi</p>
+                    <nav class="card-option">
+                        <span>🧹 Clean room</span>
+                        <span> 📶 WiFi</span>
+                        <span>❄️ AC</span>
+                        <span>🅿️ Parking</span>
+                        <span>🚿 hot water</span>
+                    </nav>
+                    <nav class="card-button">
+                        <a href="https://www.google.com/maps/search/?api=1&query=Hotel+Madhava+Inn+161%2F2+Kovai+Main+Road+Pollachi"
+                            target="_blank" style="background: #e4f6e8;
+    color: #087d43;">View on Map</a>
+                        <a href="#" class="details-btn" data-place="madhava"
+                            style="background-color: #017926; color: white;">View Details →</a>
+                    </nav>
+
+                </section>
             </section>
             <section class="place-card" id="place-card">
                 <img src="dmart.webp" alt="">
-                <div class="place-info" id="place-info">
-                    <p>DMart Pollachi</p>
-                    <span style="display: block;">⭐ 3.8/5 ( 1k reviews )</span>
-                    <span style="display: block;">🏬 Shopping</span>
-                    <span style="display: block;">📍 Pollachi</span>
-                </div>
-                <a href="#popup" class="details-btn" data-place="dmart">
-                    View Details →
-                </a>
+                <nav class="card-text">
+                    <h3>DMart Pollachi</h3>
+                    <p>⭐ 3.8/5 ( 1k reviews )</p>
+                    <p>🏬 Shopping</p>
+                    <p>📍 Udumalpet Road, Pollachi</p>
+                    <section class="card-option">
+                        <span>🛒 Grocery</span>
+                        <span>🛍️ Shopping</span>
+                        <span>🏠 Home Essentials</span>
+                    </section>
+                </nav>
+                <section class="card-button">
+                    <a href="https://www.google.com/maps/search/?api=1&query=D-Mart+Pollachi+Udumalpet+Road"
+                        target="_blank" rel="noopener" style="background: #e4f6e8; color: #087d43;">View on
+                        Map</a>
+                    <a href="#" class="details-btn" data-place="aliyar"
+                        style="background-color: #017926; color: white;">View Details →</a>
+                </section>
             </section>
             <section class="place-card" id="place-card">
                 <img src="aliyardam.webp" alt="">
-                <div class="place-info" id="place-info">
-                    <p>Aliyar Dam</p>
-                    <span style="display: block;">⭐ 4.3/5 ( 16k reviews )</span>
-                    <span style="display: block;">🗺️ Tourist Place</span>
-                    <span style="display: block;">📍 Pollachi</span>
-                </div>
-                <a href="#popup" class="details-btn" data-place="aliyar">
-                    View Details →
-                </a>
+                <nav class="card-text">
+                    <h3>Aliyar Dam</h3>
+                    <p>⭐ 4.3 (16k reviews)</p>
+                    <p>📍 Aliyar, Pollachi</p>
+                    <section class="card-option">
+                        <span>🌊 Dam</span>
+                        <span>🌳 Nature</span>
+                        <span>📷 View Point</span>
+                    </section>
+                    <section class="card-button">
+                        <a href="https://www.google.com/maps/search/?api=1&query=Aliyar+Dam+Pollachi" target="_blank"
+                            rel="noopener" style="background: #e4f6e8; color: #087d43;">View on
+                            Map</a>
+                        <a href="#" class="details-btn" data-place="aliyar"
+                            style="background-color: #017926; color: white;">View Details →</a>
+                    </section>
+                </nav>
             </section>
             <section class="place-card" id="place-card">
-                <img src="pacet.jpg" alt="">
-                <div class="place-info" id="place-info">
-                    <p>PACET</p>
-                    <span style="display: block;">⭐ 4.1/5 ( 600 reviews )</span>
-                    <span style="display: block;">🎓 College</span>
-                    <span style="display: block;">📍 Pollachi</span>
-                </div>
+                <img src="educationimages/P. A. College.webp" alt="">
+                <section class="card-text">
+                    <h3>P.A. College of Engineering and Technology (PACET)</h3>
+                    <p>⭐ 4.1 (600+ reviews)</p>
+                    <p>📍 Puliyampatti, Pollachi</p>
+                    <nav class="card-option">
+                        <span>⚙️ Engineering</span>
+                        <span>🎓 UG & PG</span>
+                        <span>🅿️ Parking</span>
+                        <span>🏨 Hostel</span>
+                    </nav>
+                    <nav class="card-button">
+                        <a href="https://www.google.com/maps/search/?api=1&query=Nachimuthu+Polytechnic+College+Pollachi"
+                            target="_blank" style="background: #e4f6e8;
+    color: #087d43;">View on Map</a>
+                        <a href="#" class="details-btn" data-place="pacet"
+                            style="background-color: #017926; color: white;">View Details →</a>
+                    </nav>
 
-                <a href="#popup" class="details-btn" data-place="pacet">
-                    View Details →
-                </a>
+                </section>
             </section>
         </div>
     </div>
