@@ -76,9 +76,10 @@
 }
 
 .ap-form input,
-.ap-form textarea,
 .ap-form select,
-.ap-result textarea {
+.ap-form textarea,
+.ap-result textarea,
+.ap-login-form input {
     display: block;
     width: 100%;
     margin-top: 4px;
@@ -159,20 +160,37 @@
     text-align: center;
 }
 
-.ap-del {
+.ap-tools {
     position: absolute;
     top: 10px;
     right: 10px;
     z-index: 5;
+    display: flex;
+    gap: 6px;
+}
+
+.ap-edit,
+.ap-del {
     padding: 6px 12px;
     border: none;
     border-radius: 20px;
-    background: #d93025;
     color: #fff;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.ap-edit {
+    background: #1a73e8;
+}
+
+.ap-edit:hover {
+    background: #1557b0;
+}
+
+.ap-del {
+    background: #d93025;
 }
 
 .ap-del:hover {
@@ -202,4 +220,46 @@
     display: inline-block;
     text-decoration: none;
     font-size: 13px;
+}
+
+.ap-logout {
+    position: fixed;
+    right: 20px;
+    bottom: 74px;
+    z-index: 9000;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 30px;
+    background: #555;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.ap-logout:hover {
+    background: #333;
+}
+
+.ap-login {
+    max-width: 360px;
+}
+
+.ap-error {
+    margin: 0 0 8px;
+    color: #d93025;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ap-error[hidden] {
+    display: none;
+}
+
+@media (max-width: 480px) {
+    .ap-logout {
+        right: 12px;
+        bottom: 62px;
+    }
 }

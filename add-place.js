@@ -12,7 +12,81 @@
     var textTag = textEl ? textEl.tagName.toLowerCase() : "section";
     var optTag = optEl ? optEl.tagName.toLowerCase() : "nav";
     var btnTag = btnEl ? btnEl.tagName.toLowerCase() : "nav";
-    var isAdmin = /[?&]admin\b/.test(location.search);
+    var ADMIN_HASH = "679999edf6a43a3e476e27198a93b743e0947664402a4ec61d9389e6e1eae7c0";
+    var SESSION_KEY = "apAdminUntil";
+    var SESSION_MS = 8 * 60 * 60 * 1000;
+    var wantsAdmin = /[?&]admin\b/.test(location.search);
+
+    function adminActive() {
+        try { return Number(localStorage.getItem(SESSION_KEY)) > Date.now(); }
+        catch (e) { return false; }
+    }
+
+    var isAdmin = adminActive();
+
+    function cleanUrl() {
+        var u = new URL(location.href);
+        u.searchParams.delete("admin");
+        return u.toString();
+    }
+
+    function sha256Hex(text) {
+        if (!(window.crypto && crypto.subtle)) return Promise.reject(new Error("nosubtle"));
+        return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+            return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+                return ("0" + b.toString(16)).slice(-2);
+            }).join("");
+        });
+    }
+
+    function showLogin() {
+        var box = document.createElement("div");
+        box.className = "ap-overlay ap-show";
+        box.innerHTML =
+            '<div class="ap-modal ap-login">' +
+            '<div class="ap-head"><h3>🔒 Admin Login</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
+            '<form class="ap-login-form">' +
+            '<label>Password<input type="password" name="pw" autocomplete="current-password" required></label>' +
+            '<p class="ap-error" hidden></p>' +
+            '<button type="submit" class="ap-submit">Login</button>' +
+            "</form></div>";
+        document.body.appendChild(box);
+
+        var loginForm = box.querySelector(".ap-login-form");
+        var error = box.querySelector(".ap-error");
+        var fails = 0;
+
+        box.querySelector(".ap-x").addEventListener("click", function () { box.remove(); });
+        loginForm.elements.pw.focus();
+
+        loginForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var btn = loginForm.querySelector(".ap-submit");
+            error.hidden = true;
+            btn.disabled = true;
+            sha256Hex(loginForm.elements.pw.value).then(function (hex) {
+                if (hex === ADMIN_HASH) {
+                    try { localStorage.setItem(SESSION_KEY, String(Date.now() + SESSION_MS)); } catch (err) {}
+                    location.replace(cleanUrl());
+                    return;
+                }
+                fails++;
+                error.textContent = "Password thappu.";
+                error.hidden = false;
+                loginForm.reset();
+                if (fails >= 5) {
+                    error.textContent = "Neraya thadava thappu. 30 seconds apram try pannu.";
+                    setTimeout(function () { btn.disabled = false; fails = 0; }, 30000);
+                } else {
+                    btn.disabled = false;
+                }
+            }).catch(function () {
+                error.textContent = "Intha browser-la login velai seiyaadhu. https illa localhost-la open pannu.";
+                error.hidden = false;
+                btn.disabled = false;
+            });
+        });
+    }
 
     function escapeHtml(s) {
         return String(s)
@@ -98,6 +172,11 @@
         }
     });
 
+    if (!isAdmin && wantsAdmin) {
+        showLogin();
+        return;
+    }
+
     if (!isAdmin) return;
 
     loadSaved().forEach(function (record) {
@@ -122,7 +201,26 @@
             saveAll(loadSaved().filter(function (r) { return r.key !== key; }));
             location.reload();
         });
-        card.appendChild(del);
+        var edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "ap-edit";
+        edit.textContent = "✏️ Update";
+        edit.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (fileKeys.indexOf(key) !== -1) {
+                alert("Ithu global-place-data.js-layum irukku. Andha file-la '" + key + "' entry-ya neeye edit pannanum.");
+                return;
+            }
+            var rec = loadSaved().filter(function (r) { return r.key === key; })[0];
+            if (rec) openModal(rec);
+        });
+
+        var tools = document.createElement("div");
+        tools.className = "ap-tools";
+        tools.appendChild(edit);
+        tools.appendChild(del);
+        card.appendChild(tools);
     });
 
     var SITE_PAGES = [
@@ -216,6 +314,16 @@
     openBtn.textContent = "➕ Add Place";
     document.body.appendChild(openBtn);
 
+    var logoutBtn = document.createElement("button");
+    logoutBtn.type = "button";
+    logoutBtn.className = "ap-logout";
+    logoutBtn.textContent = "🚪 Logout";
+    logoutBtn.addEventListener("click", function () {
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        location.replace(cleanUrl());
+    });
+    document.body.appendChild(logoutBtn);
+
     var overlay = document.createElement("div");
     overlay.className = "ap-overlay";
     overlay.innerHTML =
@@ -275,10 +383,22 @@
 
     pageSelect.addEventListener("change", refreshCategories);
 
-    function openModal() {
-        pageSelect.value = SITE_PAGES.some(function (p) { return p.file === page; }) ? page : "index.html";
-        autoCategory = "";
-        categoryInput.value = "";
+    var editingKey = null;
+    var modalTitle = overlay.querySelector(".ap-head h3");
+
+    function openModal(record) {
+        editingKey = record ? record.key : null;
+        modalTitle.textContent = record ? "Update Place" : "Add New Place";
+        form.querySelector(".ap-submit").textContent = record ? "Update Place" : "Add Place";
+        if (record) {
+            fillForm(record);
+        } else {
+            form.reset();
+            preview.hidden = true;
+            pageSelect.value = SITE_PAGES.some(function (p) { return p.file === page; }) ? page : "index.html";
+            autoCategory = "";
+            categoryInput.value = "";
+        }
         refreshCategories();
         form.hidden = false;
         result.hidden = true;
@@ -289,7 +409,7 @@
         overlay.classList.remove("ap-show");
     }
 
-    openBtn.addEventListener("click", openModal);
+    openBtn.addEventListener("click", function () { openModal(null); });
     overlay.querySelector(".ap-x").addEventListener("click", closeModal);
     overlay.addEventListener("click", function (e) {
         if (e.target === overlay) closeModal();
@@ -310,6 +430,38 @@
         preview.src = URL.createObjectURL(file);
         preview.hidden = false;
     });
+
+    function isData(src) {
+        return String(src || "").indexOf("data:") === 0;
+    }
+
+    function fillForm(record) {
+        var d = record.data;
+        var f = form.elements;
+        form.reset();
+        pageSelect.value = d.page || page;
+        autoCategory = "";
+        categoryInput.value = d.category || "";
+        f.name.value = d.name || "";
+        f.rating.value = d.rating || "";
+        f.reviews.value = d.reviews || "";
+        f.location.value = d.location || "";
+        f.description.value = d.description || "";
+        f.opening.value = d.opening === "Not Available" ? "" : (d.opening || "");
+        f.entry.value = d.entry === "Not Available" ? "" : (d.entry || "");
+        f.bestTime.value = d.bestTime === "Not Available" ? "" : (d.bestTime || "");
+        f.facilities.value = (d.facilities || []).join(", ");
+        f.phone.value = d.phone || "";
+        f.map.value = d.map || "";
+        f.image.value = isData(d.image) ? "" : (d.image || "");
+        f.subImages.value = (d.subImages || []).filter(function (x) { return !isData(x); }).join("\n");
+        if (d.image) {
+            preview.src = d.image;
+            preview.hidden = false;
+        } else {
+            preview.hidden = true;
+        }
+    }
 
     function readResized(file, maxSide, quality) {
         return new Promise(function (resolve, reject) {
@@ -335,12 +487,12 @@
         });
     }
 
-    function showResult(key, d, stored, fileData, downloads) {
+    function showResult(key, d, stored, fileData, downloads, edited) {
         var data = dataCode(key, fileData);
 
         result.innerHTML =
             "<p class=\"ap-ok\">" + (stored
-                ? "✅ Place add aayiduchu (" + escapeHtml(pageLabel(d.page)) + " page-la). Intha browser-la mattum theriyum."
+                ? "✅ Place " + (edited ? "update" : "add") + " aayiduchu (" + escapeHtml(pageLabel(d.page)) + " page-la). Intha browser-la mattum theriyum."
                 : "⚠️ Browser storage full / blocked. Keela irukkura code-a paste pannanum.") + "</p>" +
             "<p>Ellarukkum theriyanum na, intha oru entry-ya mattum global-place-data.js-la (const places = { ... } kulla) paste pannu. HTML thevai illa.</p>" +
             '<textarea readonly rows="10" class="ap-data-code"></textarea>' +
@@ -370,7 +522,7 @@
 
         result.querySelector(".ap-done").addEventListener("click", function () {
             if (d.page === page) location.reload();
-            else location.href = d.page + "?admin";
+            else location.href = d.page;
         });
 
         form.hidden = true;
@@ -381,21 +533,26 @@
         e.preventDefault();
         var f = form.elements;
         var name = f.name.value.trim();
-        var key = makeKey(name);
+        var wasEditing = !!editingKey;
+        var key = editingKey || makeKey(name);
+        var existing = wasEditing
+            ? ((loadSaved().filter(function (r) { return r.key === editingKey; })[0] || {}).data || {})
+            : {};
         var mainFile = f.imageFile.files[0];
         var subFiles = Array.prototype.slice.call(f.subFiles.files, 0, 4);
         var typedPath = f.image.value.trim();
         var typedSubs = lines(f.subImages.value);
         var submitBtn = form.querySelector(".ap-submit");
         submitBtn.disabled = true;
+        var label = submitBtn.textContent;
         submitBtn.textContent = "Saving...";
 
         Promise.all([
             mainFile ? readResized(mainFile, 1000, 0.8) : Promise.resolve(""),
             Promise.all(subFiles.map(function (file) { return readResized(file, 800, 0.75); }))
         ]).then(function (res) {
-            var mainData = res[0];
-            var subData = res[1];
+            var mainData = res[0] || (isData(existing.image) && !typedPath ? existing.image : "");
+            var subData = subFiles.length ? res[1] : (existing.subImages || []).filter(isData);
 
             var base = {
                 name: name,
@@ -421,8 +578,8 @@
             });
 
             var fileData = Object.assign({}, base, {
-                image: mainFile ? IMAGE_FOLDER + key + ".jpg" : typedPath,
-                subImages: subFiles.map(function (x, i) {
+                image: mainData ? IMAGE_FOLDER + key + ".jpg" : typedPath,
+                subImages: subData.map(function (x, i) {
                     return IMAGE_FOLDER + key + "-" + (i + 1) + ".jpg";
                 }).concat(typedSubs)
             });
@@ -434,17 +591,21 @@
             });
 
             var list = loadSaved();
-            list.push({ key: key, page: d.page, data: d });
+            var rec = { key: key, page: d.page, data: d };
+            var at = -1;
+            list.forEach(function (r, i) { if (r.key === key) at = i; });
+            if (at >= 0) list[at] = rec; else list.push(rec);
             var stored = saveAll(list);
 
-            showResult(key, d, stored, fileData, downloads);
+            showResult(key, d, stored, fileData, downloads, wasEditing);
+            editingKey = null;
             form.reset();
             preview.hidden = true;
         }).catch(function () {
             alert("Image read aagala. Vera image try pannu.");
         }).then(function () {
             submitBtn.disabled = false;
-            submitBtn.textContent = "Add Place";
+            submitBtn.textContent = label;
         });
     });
 })();
