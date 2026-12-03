@@ -218,6 +218,29 @@
 
         var tools = document.createElement("div");
         tools.className = "ap-tools";
+        var pub = document.createElement("button");
+        pub.type = "button";
+        pub.className = "ap-pub";
+        pub.textContent = "🚀 Publish";
+        pub.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var rec = loadSaved().filter(function (r) { return r.key === key; })[0];
+            if (!rec) return;
+            if (fileKeys.indexOf(key) !== -1 &&
+                !confirm("Ithu already GitHub file-la irukku. Intha local data-vaala overwrite pannalaama?")) return;
+            var prep = prepareForPublish(key, rec.data);
+            var last = "";
+            pub.disabled = true;
+            pub.textContent = "Publishing...";
+            runPublish(key, prep.fileData, prep.downloads, function (m) { last = m; }).then(function () {
+                pub.disabled = false;
+                pub.textContent = "🚀 Publish";
+                alert(last);
+            });
+        });
+
+        tools.appendChild(pub);
         tools.appendChild(edit);
         tools.appendChild(del);
         card.appendChild(tools);
@@ -308,6 +331,165 @@
         done();
     }
 
+    var GH = {
+        owner: "sabarii007",
+        repo: "EXPLORE-POLLACHI",
+        branch: "main",
+        dataPath: "global-place-data.js"
+    };
+    var TOKEN_KEY = "apGhToken";
+
+    function ghToken() {
+        try { return sessionStorage.getItem(TOKEN_KEY) || ""; }
+        catch (e) { return ""; }
+    }
+
+    function askToken() {
+        var t = prompt("GitHub token paste pannu (Contents: Read and write permission venum):");
+        if (!t) return "";
+        t = t.trim();
+        try { sessionStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+        return t;
+    }
+
+    function b64ToText(b64) {
+        var bin = atob(b64.replace(/\s/g, ""));
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder("utf-8").decode(bytes);
+    }
+
+    function textToB64(text) {
+        var bytes = new TextEncoder().encode(text);
+        var bin = "";
+        for (var i = 0; i < bytes.length; i += 8192) {
+            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+        }
+        return btoa(bin);
+    }
+
+    function gh(method, path, body) {
+        var url = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + path +
+            (method === "GET" ? "?ref=" + GH.branch : "");
+        var headers = {
+            "Authorization": "Bearer " + ghToken(),
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28"
+        };
+        if (body) headers["Content-Type"] = "application/json";
+        return fetch(url, {
+            method: method,
+            headers: headers,
+            body: body ? JSON.stringify(body) : undefined
+        }).then(function (res) {
+            if (res.status === 404 && method === "GET") return null;
+            if (!res.ok) {
+                return res.json().catch(function () { return {}; }).then(function (j) {
+                    var err = new Error(j.message || ("HTTP " + res.status));
+                    err.status = res.status;
+                    throw err;
+                });
+            }
+            return res.json();
+        });
+    }
+
+    function upsertEntry(text, key, entryText) {
+        if (!/^[A-Za-z0-9_]+$/.test(key)) throw new Error("Key thappu: " + key);
+        var eol = text.indexOf("\r\n") !== -1 ? "\r\n" : "\n";
+        var entry = entryText.split("\n").join(eol);
+        var start = text.indexOf("const places");
+        if (start === -1) throw new Error("const places file-la kaanom.");
+        var closeMatch = /\r?\n\};/.exec(text.slice(start));
+        if (!closeMatch) throw new Error("places object mudiyura idam kaanom.");
+        var close = start + closeMatch.index;
+        var body = text.slice(start, close);
+        var re = new RegExp("(\\r?\\n)    " + key + ": \\{[\\s\\S]*?\\r?\\n    \\},?");
+        if (re.test(body)) {
+            body = body.replace(re, function (m, nl) { return nl + entry; });
+            return text.slice(0, start) + body + text.slice(close);
+        }
+        var trimmed = body.replace(/\s+$/, "");
+        if (trimmed.charAt(trimmed.length - 1) === "}") trimmed += ",";
+        return text.slice(0, start) + trimmed + eol + eol + entry + eol + text.slice(close);
+    }
+
+    function publishToGitHub(key, fileData, downloads, status) {
+        if (!ghToken() && !askToken()) return Promise.reject(new Error("Token kudukkala."));
+        var chain = Promise.resolve();
+        downloads.forEach(function (item) {
+            chain = chain.then(function () {
+                status("Uploading " + item.name + "...");
+                var path = IMAGE_FOLDER + item.name;
+                return gh("GET", path).then(function (existing) {
+                    var body = {
+                        message: "Add image " + item.name,
+                        content: item.url.split(",")[1],
+                        branch: GH.branch
+                    };
+                    if (existing && existing.sha) body.sha = existing.sha;
+                    return gh("PUT", path, body);
+                });
+            });
+        });
+        return chain.then(function () {
+            status("Updating " + GH.dataPath + "...");
+            return gh("GET", GH.dataPath);
+        }).then(function (file) {
+            if (!file) throw new Error(GH.dataPath + " repo-la illa.");
+            var updated = upsertEntry(b64ToText(file.content), key, dataCode(key, fileData));
+            return gh("PUT", GH.dataPath, {
+                message: "Add/Update place: " + fileData.name,
+                content: textToB64(updated),
+                sha: file.sha,
+                branch: GH.branch
+            });
+        });
+    }
+
+    function runPublish(key, fileData, downloads, status) {
+        return publishToGitHub(key, fileData, downloads, status).then(function () {
+            status("✅ GitHub-la push aayiduchu. GitHub Pages-la live aaga 1-2 minutes aagum.");
+            return true;
+        }).catch(function (err) {
+            if (err.status === 401) {
+                try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+                status("❌ Token thappu illa expire aagiduchu. Thirumba try pannu.");
+            } else if (err.status === 403 || err.status === 404) {
+                status("❌ Intha token-ku repo write permission illa. (" + err.message + ")");
+            } else if (err.status === 409 || err.status === 422) {
+                status("❌ File matthavanga maathirukkanga. Page refresh panni thirumba try pannu. (" + err.message + ")");
+            } else {
+                status("❌ " + err.message);
+            }
+            return false;
+        });
+    }
+
+    function prepareForPublish(key, d) {
+        var downloads = [];
+        var image = d.image;
+        if (isData(d.image)) {
+            downloads.push({ name: key + ".jpg", url: d.image });
+            image = IMAGE_FOLDER + key + ".jpg";
+        }
+        var subs = [];
+        var n = 0;
+        (d.subImages || []).forEach(function (src) {
+            if (isData(src)) {
+                n++;
+                downloads.push({ name: key + "-" + n + ".jpg", url: src });
+                subs.push(IMAGE_FOLDER + key + "-" + n + ".jpg");
+            } else {
+                subs.push(src);
+            }
+        });
+        return {
+            fileData: Object.assign({}, d, { image: image, subImages: subs }),
+            downloads: downloads
+        };
+    }
+
     var openBtn = document.createElement("button");
     openBtn.type = "button";
     openBtn.className = "ap-open";
@@ -320,6 +502,7 @@
     logoutBtn.textContent = "🚪 Logout";
     logoutBtn.addEventListener("click", function () {
         try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
         location.replace(cleanUrl());
     });
     document.body.appendChild(logoutBtn);
@@ -494,7 +677,8 @@
             "<p class=\"ap-ok\">" + (stored
                 ? "✅ Place " + (edited ? "update" : "add") + " aayiduchu (" + escapeHtml(pageLabel(d.page)) + " page-la). Intha browser-la mattum theriyum."
                 : "⚠️ Browser storage full / blocked. Keela irukkura code-a paste pannanum.") + "</p>" +
-            "<p>Ellarukkum theriyanum na, intha oru entry-ya mattum global-place-data.js-la (const places = { ... } kulla) paste pannu. HTML thevai illa.</p>" +
+            '<button type="button" class="ap-publish">🚀 Publish to GitHub</button><p class="ap-gh-status"></p>' +
+            "<p>Illa manual-ah: intha oru entry-ya mattum global-place-data.js-la (const places = { ... } kulla) paste pannu. HTML thevai illa.</p>" +
             '<textarea readonly rows="10" class="ap-data-code"></textarea>' +
             '<button type="button" class="ap-copy" data-target=".ap-data-code">Copy data entry</button>' +
             (downloads.length
@@ -503,6 +687,15 @@
             '<button type="button" class="ap-done">Done</button>';
 
         result.querySelector(".ap-data-code").value = data;
+
+        var pubBtn = result.querySelector(".ap-publish");
+        var statusEl = result.querySelector(".ap-gh-status");
+        pubBtn.addEventListener("click", function () {
+            pubBtn.disabled = true;
+            runPublish(key, fileData, downloads, function (m) { statusEl.textContent = m; }).then(function (ok) {
+                pubBtn.disabled = ok;
+            });
+        });
 
         var box = result.querySelector(".ap-downloads");
         downloads.forEach(function (item) {
