@@ -1150,7 +1150,25 @@ const places = {
         facilities: ["Income Certificate", "Community Certificate", "Nativity Certificate", "Birth Certificate Application", "Death Certificate Application", "Patta Services", "Government Scheme Applications", "Online Applications"],
         phone: "",
         map: "https://www.google.com/maps/search/?api=1&query=Arasu+e-Sevai+Centre+Pollachi"
-    }
+    },
+
+    dmartpollachi: {
+        name: "DMart Pollachi",
+        category: "Supermarket",
+        page: "shopping.html",
+        image: "popupimages/dmartpollachi.jpg",
+        subImages: [],
+        rating: "3.8",
+        reviews: "1k reviews",
+        location: "Arumugham Layout, Pollachi, Tamil Nadu - 642001",
+        description: "D-Mart Pollachi is a supermarket offering a wide range of groceries, fresh vegetables, fruits, food products, household essentials, personal care products, kitchen supplies, clothing and daily necessities at affordable prices. It provides a convenient shopping experience for families with various products available under one roof",
+        opening: "10:00 AM – 10:00 PM",
+        entry: "Free Entry",
+        bestTime: "Weekdays & Morning Hours",
+        facilities: ["Groceries", "Fresh Vegetables", "Food Products", "Household Essentials", "Personal Care Products", "Kitchen Supplies", "Clothing", "Parking", "Card Payment", "UPI Payment"],
+        phone: "",
+        map: "https://www.google.com/maps/search/?api=1&query=DMart+Pollachi+Pollachi"
+    },
 
 };
 
