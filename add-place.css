@@ -310,3 +310,73 @@
     opacity: 0.6;
     cursor: default;
 }
+.ap-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #f9ab00;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.ap-approve {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 20px;
+    background: #017926;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.ap-approve:hover {
+    background: #015f1e;
+}
+
+.ap-admins-btn {
+    position: fixed;
+    right: 20px;
+    bottom: 120px;
+    z-index: 9000;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 30px;
+    background: #1a73e8;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ap-switch {
+    margin: 12px 0 0;
+    font-size: 13px;
+    text-align: center;
+}
+
+.ap-switch[hidden],
+.ap-register-form[hidden],
+.ap-login-form[hidden] {
+    display: none;
+}
+
+.ap-okmsg {
+    color: #087d43;
+}
+
+.ap-admin-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.ap-admin-row div {
+    display: flex;
+    gap: 6px;
+}

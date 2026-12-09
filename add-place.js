@@ -3,6 +3,11 @@
     if (!firstCard || typeof places === "undefined") return;
 
     var STORE_KEY = "customPlaces";
+    var PROD_API = "";
+    var API_URL = ["localhost", "127.0.0.1"].indexOf(location.hostname) !== -1 ? "http://localhost:8080" : PROD_API;
+    var PW_KEY = "apAdminPw";
+    var USER_KEY = "apAdminUser";
+    var ROLE_KEY = "apAdminRole";
     var page = location.pathname.split("/").pop() || "index.html";
     var grid = firstCard.parentElement;
     var cardClass = firstCard.className;
@@ -17,12 +22,37 @@
     var SESSION_MS = 8 * 60 * 60 * 1000;
     var wantsAdmin = /[?&]admin\b/.test(location.search);
 
+    function sess(k) {
+        try { return sessionStorage.getItem(k) || ""; }
+        catch (e) { return ""; }
+    }
+
     function adminActive() {
+        if (API_URL) return !!(sess(ROLE_KEY) && sess(PW_KEY));
         try { return Number(localStorage.getItem(SESSION_KEY)) > Date.now(); }
         catch (e) { return false; }
     }
 
     var isAdmin = adminActive();
+    var role = API_URL ? sess(ROLE_KEY) : (isAdmin ? "main" : "");
+    var me = sess(USER_KEY);
+
+    function authHeaders() {
+        var h = {};
+        if (sess(PW_KEY)) {
+            h["X-Admin-User"] = sess(USER_KEY);
+            h["X-Admin-Password"] = sess(PW_KEY);
+        }
+        return h;
+    }
+
+    function clearSession() {
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+        [PW_KEY, USER_KEY, ROLE_KEY].forEach(function (k) {
+            try { sessionStorage.removeItem(k); } catch (e) {}
+        });
+    }
 
     function cleanUrl() {
         var u = new URL(location.href);
@@ -39,17 +69,59 @@
         });
     }
 
+    function serverLogin(user, pw) {
+        return fetch(API_URL + "/api/admins/login", {
+            method: "POST",
+            headers: { "X-Admin-User": user, "X-Admin-Password": pw }
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (j) {
+                if (!res.ok) throw new Error(j.message || ("HTTP " + res.status));
+                try {
+                    sessionStorage.setItem(USER_KEY, j.username);
+                    sessionStorage.setItem(ROLE_KEY, j.role);
+                    sessionStorage.setItem(PW_KEY, pw);
+                } catch (e) {}
+            });
+        });
+    }
+
+    function serverRegister(user, pw) {
+        return fetch(API_URL + "/api/admins/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: user, password: pw })
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (j) {
+                if (!res.ok) throw new Error(j.message || ("HTTP " + res.status));
+            });
+        });
+    }
+
     function showLogin() {
         var box = document.createElement("div");
         box.className = "ap-overlay ap-show";
+        var userField = API_URL
+            ? '<label>Username<input name="user" autocomplete="username" placeholder="admin" required></label>'
+            : "";
+        var registerHtml = API_URL
+            ? '<p class="ap-switch"><a href="#" class="ap-to-register">I need administrator access to proceed with the installation. Please grant me the required permissions.</a></p>' +
+              '<form class="ap-register-form" hidden>' +
+              '<label>New username<input name="user" autocomplete="username" placeholder="sabari_1" required></label>' +
+              '<label>Password<input type="password" name="pw" autocomplete="new-password" required></label>' +
+              '<label>Password again<input type="password" name="pw2" autocomplete="new-password" required></label>' +
+              '<p class="ap-reg-msg ap-error" hidden></p>' +
+              '<button type="submit" class="ap-submit">Request access</button>' +
+              '<p class="ap-switch"><a href="#" class="ap-to-login">Please log in again.</a></p>' +
+              "</form>"
+            : "";
         box.innerHTML =
             '<div class="ap-modal ap-login">' +
             '<div class="ap-head"><h3>🔒 Admin Login</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
-            '<form class="ap-login-form">' +
+            '<form class="ap-login-form">' + userField +
             '<label>Password<input type="password" name="pw" autocomplete="current-password" required></label>' +
             '<p class="ap-error" hidden></p>' +
             '<button type="submit" class="ap-submit">Login</button>' +
-            "</form></div>";
+            "</form>" + registerHtml + "</div>";
         document.body.appendChild(box);
 
         var loginForm = box.querySelector(".ap-login-form");
@@ -57,32 +129,83 @@
         var fails = 0;
 
         box.querySelector(".ap-x").addEventListener("click", function () { box.remove(); });
-        loginForm.elements.pw.focus();
+        (loginForm.elements.user || loginForm.elements.pw).focus();
 
         loginForm.addEventListener("submit", function (e) {
             e.preventDefault();
             var btn = loginForm.querySelector(".ap-submit");
+            var pw = loginForm.elements.pw.value;
+            var user = loginForm.elements.user ? loginForm.elements.user.value.trim().toLowerCase() : "";
             error.hidden = true;
             btn.disabled = true;
-            sha256Hex(loginForm.elements.pw.value).then(function (hex) {
-                if (hex === ADMIN_HASH) {
+            var attempt = API_URL
+                ? serverLogin(user, pw)
+                : sha256Hex(pw).then(function (hex) {
+                    if (hex !== ADMIN_HASH) throw new Error("Password thappu.");
                     try { localStorage.setItem(SESSION_KEY, String(Date.now() + SESSION_MS)); } catch (err) {}
-                    location.replace(cleanUrl());
-                    return;
-                }
+                });
+            attempt.then(function () {
+                location.replace(cleanUrl());
+            }).catch(function (err) {
                 fails++;
-                error.textContent = "Password thappu.";
-                error.hidden = false;
                 loginForm.reset();
+                if (err.message === "nosubtle") {
+                    error.textContent = "Login will not work in this browser. Please open it using HTTPS or localhost.";
+                } else if (err instanceof TypeError) {
+                    error.textContent = "Unable to connect to the server. Please check whether the backend server is running.";
+                } else {
+                    error.textContent = err.message;
+                }
+                error.hidden = false;
                 if (fails >= 5) {
-                    error.textContent = "Neraya thadava thappu. 30 seconds apram try pannu.";
+                    error.textContent = "Too many failed attempts. Please try again after 30 seconds.";
                     setTimeout(function () { btn.disabled = false; fails = 0; }, 30000);
                 } else {
                     btn.disabled = false;
                 }
-            }).catch(function () {
-                error.textContent = "Intha browser-la login velai seiyaadhu. https illa localhost-la open pannu.";
-                error.hidden = false;
+            });
+        });
+
+        if (!API_URL) return;
+
+        var regForm = box.querySelector(".ap-register-form");
+        var regMsg = box.querySelector(".ap-reg-msg");
+        var loginLink = box.querySelector(".ap-switch");
+
+        box.querySelector(".ap-to-register").addEventListener("click", function (e) {
+            e.preventDefault();
+            loginForm.hidden = true;
+            loginLink.hidden = true;
+            regForm.hidden = false;
+        });
+        box.querySelector(".ap-to-login").addEventListener("click", function (e) {
+            e.preventDefault();
+            regForm.hidden = true;
+            loginForm.hidden = false;
+            loginLink.hidden = false;
+        });
+
+        regForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var btn = regForm.querySelector(".ap-submit");
+            var f = regForm.elements;
+            regMsg.hidden = true;
+            regMsg.classList.remove("ap-okmsg");
+            if (f.pw.value !== f.pw2.value) {
+                regMsg.textContent = "Rendu password-um match aagala.";
+                regMsg.hidden = false;
+                return;
+            }
+            btn.disabled = true;
+            serverRegister(f.user.value.trim().toLowerCase(), f.pw.value).then(function () {
+                regMsg.textContent = "✅ Request submitted successfully. You can log in once the main administrator grants you permission.";
+                regMsg.classList.add("ap-okmsg");
+                regMsg.hidden = false;
+                regForm.reset();
+            }).catch(function (err) {
+                regMsg.textContent = err instanceof TypeError ? "Unable to connect to the server. Please try again later." : err.message;
+                regMsg.hidden = false;
+            }).then(function () {
                 btn.disabled = false;
             });
         });
@@ -96,14 +219,59 @@
             .replace(/"/g, "&quot;");
     }
 
-    function loadSaved() {
+    function loadRaw() {
         try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
         catch (e) { return []; }
+    }
+
+    function loadSaved() {
+        return loadRaw().filter(function (r) { return isAdmin || r.status !== "PENDING"; });
     }
 
     function saveAll(list) {
         try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); return true; }
         catch (e) { return false; }
+    }
+
+    function call(method, path, body) {
+        var headers = authHeaders();
+        if (!headers["X-Admin-Password"]) return Promise.reject(new Error("Login pannunga"));
+        if (body) headers["Content-Type"] = "application/json";
+        return fetch(API_URL + path, {
+            method: method,
+            headers: headers,
+            body: body ? JSON.stringify(body) : undefined
+        }).then(function (res) {
+            return res.json().catch(function () { return null; }).then(function (j) {
+                if (res.status === 401) {
+                    clearSession();
+                    throw new Error("Your session has expired. Please log in again.");
+                }
+                if (!res.ok) throw new Error((j && j.message) || ("HTTP " + res.status));
+                return j;
+            });
+        });
+    }
+
+    function api(method, path, body) {
+        return call(method, "/api/places" + path, body);
+    }
+
+    function syncFromServer() {
+        if (!API_URL) return;
+        fetch(API_URL + "/api/places", { headers: authHeaders() }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+        }).then(function (list) {
+            var old = loadRaw();
+            if (JSON.stringify(list) === JSON.stringify(old)) return;
+            if (old.length && !localStorage.getItem(STORE_KEY + "Backup")) {
+                localStorage.setItem(STORE_KEY + "Backup", JSON.stringify(old));
+            }
+            if (saveAll(list)) location.reload();
+        }).catch(function (err) {
+            console.warn("Backend connect aagala:", err.message);
+        });
     }
 
     function fmtReviews(r) {
@@ -150,6 +318,8 @@
 
     var fileKeys = Object.keys(places);
 
+    syncFromServer();
+
     loadSaved().forEach(function (record) {
         if (!places[record.key]) places[record.key] = record.data;
     });
@@ -179,6 +349,11 @@
 
     if (!isAdmin) return;
 
+    function canEdit(record) {
+        if (role === "main") return true;
+        return record.status === "PENDING" && record.owner === me;
+    }
+
     loadSaved().forEach(function (record) {
         var key = record.key;
         var btn = document.querySelector('.details-btn[data-place="' + key + '"]');
@@ -186,64 +361,106 @@
         if (!card) return;
         if (getComputedStyle(card).position === "static") card.style.position = "relative";
 
-        var del = document.createElement("button");
-        del.type = "button";
-        del.className = "ap-del";
-        del.textContent = "🗑 Delete";
-        del.addEventListener("click", function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            var inFile = fileKeys.indexOf(key) !== -1;
-            var msg = 'Delete "' + places[key].name + '"?' + (inFile
-                ? "\n\nIthu global-place-data.js-layum irukku. Andha file-la irundhu '" + key + "' entry-ya neeye remove pannanum."
-                : "");
-            if (!confirm(msg)) return;
-            saveAll(loadSaved().filter(function (r) { return r.key !== key; }));
-            location.reload();
-        });
-        var edit = document.createElement("button");
-        edit.type = "button";
-        edit.className = "ap-edit";
-        edit.textContent = "✏️ Update";
-        edit.addEventListener("click", function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (fileKeys.indexOf(key) !== -1) {
-                alert("Ithu global-place-data.js-layum irukku. Andha file-la '" + key + "' entry-ya neeye edit pannanum.");
-                return;
-            }
-            var rec = loadSaved().filter(function (r) { return r.key === key; })[0];
-            if (rec) openModal(rec);
-        });
-
         var tools = document.createElement("div");
         tools.className = "ap-tools";
-        var pub = document.createElement("button");
-        pub.type = "button";
-        pub.className = "ap-pub";
-        pub.textContent = "🚀 Publish";
-        pub.addEventListener("click", function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            var rec = loadSaved().filter(function (r) { return r.key === key; })[0];
-            if (!rec) return;
-            if (fileKeys.indexOf(key) !== -1 &&
-                !confirm("Ithu already GitHub file-la irukku. Intha local data-vaala overwrite pannalaama?")) return;
-            var prep = prepareForPublish(key, rec.data);
-            var last = "";
-            pub.disabled = true;
-            pub.textContent = "Publishing...";
-            runPublish(key, prep.fileData, prep.downloads, function (m) { last = m; }).then(function () {
-                pub.disabled = false;
-                pub.textContent = "🚀 Publish";
-                alert(last);
-            });
-        });
+        var pending = record.status === "PENDING";
 
-        tools.appendChild(pub);
-        tools.appendChild(edit);
-        tools.appendChild(del);
-        card.appendChild(tools);
+        if (pending) {
+            var badge = document.createElement("span");
+            badge.className = "ap-badge";
+            badge.textContent = role === "main" && record.owner ? "⏳ Pending · " + record.owner : "⏳ Pending";
+            tools.appendChild(badge);
+        }
+
+        if (role === "main" && pending) {
+            var approve = document.createElement("button");
+            approve.type = "button";
+            approve.className = "ap-approve";
+            approve.textContent = "✅ Publish";
+            approve.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!confirm('"' + places[key].name + '" Users can see it now. Shall we publish it?')) return;
+                api("POST", "/" + encodeURIComponent(key) + "/publish").then(function () {
+                    var list = loadRaw();
+                    list.forEach(function (r) { if (r.key === key) r.status = "PUBLISHED"; });
+                    saveAll(list);
+                    location.reload();
+                }).catch(function (err) {
+                    alert("Publish aagala: " + err.message);
+                });
+            });
+            tools.appendChild(approve);
+        }
+
+        if (role === "main" && !API_URL) {
+            var pub = document.createElement("button");
+            pub.type = "button";
+            pub.className = "ap-pub";
+            pub.textContent = "🚀 Publish";
+            pub.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var rec = loadSaved().filter(function (r) { return r.key === key; })[0];
+                if (!rec) return;
+                if (fileKeys.indexOf(key) !== -1 &&
+                    !confirm("This file already exists on GitHub. Do you want to overwrite it with this local data?")) return;
+                var prep = prepareForPublish(key, rec.data);
+                var last = "";
+                pub.disabled = true;
+                pub.textContent = "Publishing...";
+                runPublish(key, prep.fileData, prep.downloads, function (m) { last = m; }).then(function () {
+                    pub.disabled = false;
+                    pub.textContent = "🚀 Publish";
+                    alert(last);
+                });
+            });
+            tools.appendChild(pub);
+        }
+
+        if (canEdit(record)) {
+            var edit = document.createElement("button");
+            edit.type = "button";
+            edit.className = "ap-edit";
+            edit.textContent = "✏️ Update";
+            edit.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (fileKeys.indexOf(key) !== -1) {
+                    alert("This entry already exists in `global-place-data.js`. You need to edit the `" + key + "` entry directly in that file.");
+                    return;
+                }
+                var rec = loadSaved().filter(function (r) { return r.key === key; })[0];
+                if (rec) openModal(rec);
+            });
+            tools.appendChild(edit);
+        }
+
+        if (role === "main") {
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "ap-del";
+            del.textContent = "🗑 Delete";
+            del.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var inFile = fileKeys.indexOf(key) !== -1;
+                var msg = 'Delete "' + places[key].name + '"?' + (inFile
+                    ? "\n\nThis entry also exists in `global-place-data.js`. You need to remove the `" + key + "` entry directly from that file."
+                    : "");
+                if (!confirm(msg)) return;
+                var remote = API_URL ? api("DELETE", "/" + encodeURIComponent(key)) : Promise.resolve();
+                remote.then(function () {
+                    saveAll(loadRaw().filter(function (r) { return r.key !== key; }));
+                    location.reload();
+                }).catch(function (err) {
+                    alert("Delete aagala: " + err.message);
+                });
+            });
+            tools.appendChild(del);
+        }
+
+        if (tools.children.length) card.appendChild(tools);
     });
 
     var SITE_PAGES = [
@@ -283,7 +500,7 @@
 
     function makeKey(name) {
         var base = name.toLowerCase().replace(/[^a-z0-9]/g, "") || "place";
-        var key = base;
+        var key = role === "sub" ? base + Math.random().toString(36).slice(2, 6) : base;
         var n = 2;
         while (places[key]) { key = base + n; n++; }
         return key;
@@ -345,7 +562,7 @@
     }
 
     function askToken() {
-        var t = prompt("GitHub token paste pannu (Contents: Read and write permission venum):");
+        var t = prompt("Please paste your GitHub Personal Access Token (PAT) with **Contents: Read and write** permission.");
         if (!t) return "";
         t = t.trim();
         try { sessionStorage.setItem(TOKEN_KEY, t); } catch (e) {}
@@ -415,7 +632,7 @@
     }
 
     function publishToGitHub(key, fileData, downloads, status) {
-        if (!ghToken() && !askToken()) return Promise.reject(new Error("Token kudukkala."));
+        if (!ghToken() && !askToken()) return Promise.reject(new Error("GitHub token not provided. Please enter your Personal Access Token to continue."));
         var chain = Promise.resolve();
         downloads.forEach(function (item) {
             chain = chain.then(function () {
@@ -449,16 +666,16 @@
 
     function runPublish(key, fileData, downloads, status) {
         return publishToGitHub(key, fileData, downloads, status).then(function () {
-            status("✅ GitHub-la push aayiduchu. GitHub Pages-la live aaga 1-2 minutes aagum.");
+            status("✅ Successfully pushed to GitHub! It may take 1–2 minutes for the changes to go live on GitHub Pages.");
             return true;
         }).catch(function (err) {
             if (err.status === 401) {
                 try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
-                status("❌ Token thappu illa expire aagiduchu. Thirumba try pannu.");
+                status("❌ The token is invalid or has expired. Please generate a new GitHub Personal Access Token and try again.");
             } else if (err.status === 403 || err.status === 404) {
-                status("❌ Intha token-ku repo write permission illa. (" + err.message + ")");
+                status("❌ This token does not have permission to write to the repository. Please update the token permissions to **Contents: Read and write** and try again. (" + err.message + ")");
             } else if (err.status === 409 || err.status === 422) {
-                status("❌ File matthavanga maathirukkanga. Page refresh panni thirumba try pannu. (" + err.message + ")");
+                status("❌ This file has been modified by someone else. Please refresh the page and try again. (" + err.message + ")");
             } else {
                 status("❌ " + err.message);
             }
@@ -496,6 +713,84 @@
     openBtn.textContent = "➕ Add Place";
     document.body.appendChild(openBtn);
 
+    var adminsBtn = null;
+
+    function updateAdminCount(rows) {
+        if (!adminsBtn) return;
+        var n = rows.filter(function (r) { return r.status !== "APPROVED"; }).length;
+        adminsBtn.textContent = n ? "👥 Admins (" + n + ")" : "👥 Admins";
+    }
+
+    function openAdminsPanel() {
+        var box = document.createElement("div");
+        box.className = "ap-overlay ap-show";
+        box.innerHTML =
+            '<div class="ap-modal ap-login">' +
+            '<div class="ap-head"><h3>Sub Admins</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
+            '<div class="ap-admin-list">Loading...</div></div>';
+        document.body.appendChild(box);
+        var list = box.querySelector(".ap-admin-list");
+        box.querySelector(".ap-x").addEventListener("click", function () { box.remove(); });
+
+        function act(method, path) {
+            call(method, path).then(draw).catch(function (err) { alert(err.message); });
+        }
+
+        function draw() {
+            call("GET", "/api/admins").then(function (rows) {
+                updateAdminCount(rows);
+                if (!rows.length) {
+                    list.textContent = "No one has submitted a request yet.";
+                    return;
+                }
+                list.innerHTML = "";
+                rows.forEach(function (row) {
+                    var line = document.createElement("div");
+                    line.className = "ap-admin-row";
+                    var name = document.createElement("span");
+                    name.textContent = row.username + (row.status === "APPROVED" ? " ✅" : " ⏳ waiting");
+                    line.appendChild(name);
+                    var buttons = document.createElement("div");
+                    if (row.status !== "APPROVED") {
+                        var ok = document.createElement("button");
+                        ok.type = "button";
+                        ok.className = "ap-approve";
+                        ok.textContent = "Approve";
+                        ok.addEventListener("click", function () {
+                            act("POST", "/api/admins/" + encodeURIComponent(row.username) + "/approve");
+                        });
+                        buttons.appendChild(ok);
+                    }
+                    var rm = document.createElement("button");
+                    rm.type = "button";
+                    rm.className = "ap-del";
+                    rm.textContent = row.status === "APPROVED" ? "Remove" : "Reject";
+                    rm.addEventListener("click", function () {
+                        if (!confirm(row.username + " -ah remove pannalaama?")) return;
+                        act("DELETE", "/api/admins/" + encodeURIComponent(row.username));
+                    });
+                    buttons.appendChild(rm);
+                    line.appendChild(buttons);
+                    list.appendChild(line);
+                });
+            }).catch(function (err) {
+                list.textContent = "Failed to load : " + err.message;
+            });
+        }
+
+        draw();
+    }
+
+    if (API_URL && role === "main") {
+        adminsBtn = document.createElement("button");
+        adminsBtn.type = "button";
+        adminsBtn.className = "ap-admins-btn";
+        adminsBtn.textContent = "Admins";
+        adminsBtn.addEventListener("click", openAdminsPanel);
+        document.body.appendChild(adminsBtn);
+        call("GET", "/api/admins").then(updateAdminCount).catch(function () {});
+    }
+
     var logoutBtn = document.createElement("button");
     logoutBtn.type = "button";
     logoutBtn.className = "ap-logout";
@@ -503,6 +798,7 @@
     logoutBtn.addEventListener("click", function () {
         try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
         try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+        clearSession();
         location.replace(cleanUrl());
     });
     document.body.appendChild(logoutBtn);
@@ -670,20 +966,39 @@
         });
     }
 
+    function showApiResult(d, status, edited) {
+        var pending = status === "PENDING";
+        var msg = "✅ Place successfully " + (edited ? "updated" : "added") + " on the " + escapeHtml(pageLabel(d.page)) + " page.";
+        if (!pending) {
+            msg += "Users can see it now.";
+        } else if (role === "main") {
+            msg += "It is currently pending. Users will be able to see it only after you click ✅ Publish on the card.";
+        } else {
+            msg += "Only you can see it for now. Users will be able to see it once the main administrator publishes it.";
+        }
+        result.innerHTML = '<p class="ap-ok">' + msg + '</p><button type="button" class="ap-done">Done</button>';
+        result.querySelector(".ap-done").addEventListener("click", function () {
+            if (d.page === page) location.reload();
+            else location.href = d.page;
+        });
+        form.hidden = true;
+        result.hidden = false;
+    }
+
     function showResult(key, d, stored, fileData, downloads, edited) {
         var data = dataCode(key, fileData);
 
         result.innerHTML =
             "<p class=\"ap-ok\">" + (stored
-                ? "✅ Place " + (edited ? "update" : "add") + " aayiduchu (" + escapeHtml(pageLabel(d.page)) + " page-la). Intha browser-la mattum theriyum."
-                : "⚠️ Browser storage full / blocked. Keela irukkura code-a paste pannanum.") + "</p>" +
+                ? "✅ Place successfully " + (edited ? "updated" : "added") + " on the " + escapeHtml(pageLabel(d.page)) + " page. " + (API_URL ? "Successfully saved to the server." : "This change is visible only in this browser.") 
+                : "⚠️ Browser storage is full or blocked. Please paste the code provided below.") + "</p>" +
             '<button type="button" class="ap-publish">🚀 Publish to GitHub</button><p class="ap-gh-status"></p>' +
-            "<p>Illa manual-ah: intha oru entry-ya mattum global-place-data.js-la (const places = { ... } kulla) paste pannu. HTML thevai illa.</p>" +
+            "<p>No, do it manually: Paste only this entry inside `global-place-data.js`, within `const places = { ... }`. No HTML is required.</p>" +
             '<textarea readonly rows="10" class="ap-data-code"></textarea>' +
             '<button type="button" class="ap-copy" data-target=".ap-data-code">Copy data entry</button>' +
             (downloads.length
-                ? "<h4>Images</h4><p class=\"ap-note\">Intha images-ah download panni GitHub-la <b>" + IMAGE_FOLDER + "</b> folder-la upload pannu. File peru maathaadha, data entry-la adhe peru dhaan irukku.</p><div class=\"ap-downloads\"></div>"
-                : "<p class=\"ap-note\">Image file-ah GitHub-la andha folder-la upload panna marakkaadha.</p>") +
+                ? "<h4>Images</h4><p class=\"ap-note\">Download these images and upload them to GitHub. <b>" + IMAGE_FOLDER + "</b> folder-la upload pannu. File peru maathaadha, data entry-la adhe peru dhaan irukku.</p><div class=\"ap-downloads\"></div>"
+                : "<p class=\"ap-note\">Don't forget to upload the image files to the appropriate folder in GitHub.</p>") +
             '<button type="button" class="ap-done">Done</button>';
 
         result.querySelector(".ap-data-code").value = data;
@@ -783,17 +1098,28 @@
                 downloads.push({ name: key + "-" + (i + 1) + ".jpg", url: url });
             });
 
-            var list = loadSaved();
             var rec = { key: key, page: d.page, data: d };
-            var at = -1;
-            list.forEach(function (r, i) { if (r.key === key) at = i; });
-            if (at >= 0) list[at] = rec; else list.push(rec);
-            var stored = saveAll(list);
+            var remote = API_URL ? api("POST", "", rec) : Promise.resolve(null);
 
-            showResult(key, d, stored, fileData, downloads, wasEditing);
-            editingKey = null;
-            form.reset();
-            preview.hidden = true;
+            return remote.then(function (saved) {
+                if (saved) {
+                    rec.status = saved.status;
+                    rec.owner = saved.owner;
+                }
+                var list = loadRaw();
+                var at = -1;
+                list.forEach(function (r, i) { if (r.key === key) at = i; });
+                if (at >= 0) list[at] = rec; else list.push(rec);
+                var stored = saveAll(list);
+
+                if (API_URL) showApiResult(d, rec.status, wasEditing);
+                else showResult(key, d, stored, fileData, downloads, wasEditing);
+                editingKey = null;
+                form.reset();
+                preview.hidden = true;
+            }).catch(function (err) {
+                alert("Server-la save aagala: " + err.message);
+            });
         }).catch(function () {
             alert("Image read aagala. Vera image try pannu.");
         }).then(function () {

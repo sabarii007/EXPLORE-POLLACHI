@@ -1,0 +1,13 @@
+com\pollachi\api\ApiApplication.class
+com\pollachi\api\PlaceController.class
+com\pollachi\api\PlaceRepository.class
+com\pollachi\api\AdminController$AdminDto.class
+com\pollachi\api\PlaceDto.class
+com\pollachi\api\AuthService$Caller.class
+com\pollachi\api\Place.class
+com\pollachi\api\AuthService.class
+com\pollachi\api\AdminUser.class
+com\pollachi\api\AdminController$RegisterRequest.class
+com\pollachi\api\AdminUserRepository.class
+com\pollachi\api\CorsConfig.class
+com\pollachi\api\AdminController.class
