@@ -1055,14 +1055,7 @@ img {
         display: none;
     }
 
-    .searchbar {
-    width: auto;
-    max-width: none;
-    margin: 18px 15px 0;
-    box-sizing: border-box;
-}
-
-.searchbar input {
+    .searchbar input {
     min-width: 0;
 }
 
