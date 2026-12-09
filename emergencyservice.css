@@ -864,6 +864,10 @@ img {
         display: none;
     }
 
+    .searchbar input {
+    min-width: 0;
+}
+
     /* Hero */
     .container1 {
         min-height: 240px;

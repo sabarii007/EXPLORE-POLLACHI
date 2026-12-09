@@ -1024,6 +1024,9 @@ img {
         display: none;
     }
 
+    .searchbar input {
+    min-width: 0;
+}
     .filter-option {
         padding: 12px 15px;
     }

@@ -1010,6 +1010,9 @@ img {
     .searchBtn {
         display: none;
     }
+    .searchbar input {
+    min-width: 0;
+}
     /* Filter */
     .filter-option {
         padding: 12px 15px;

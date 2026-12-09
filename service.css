@@ -923,6 +923,9 @@ img {
     .searchBtn {
         display: none;
     }
+    .searchbar input {
+    min-width: 0;
+}
 
     .breadcrumbs,
     .text {

@@ -972,6 +972,9 @@ img {
     .searchBtn {
         display: none;
     }
+    .searchbar input {
+    min-width: 0;
+}
 
     /* Hero */
     .container1 {

@@ -980,6 +980,10 @@ input[type="search"]::-webkit-search-decoration {
         display: none;
     }
 
+    .searchbar input {
+    min-width: 0;
+}
+
     .container1 {
         min-height: 240px;
     }

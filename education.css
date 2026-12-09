@@ -1005,6 +1005,9 @@ input[type="search"]::-webkit-search-decoration {
     .searchBtn {
         display: none;
     }
+    .searchbar input {
+    min-width: 0;
+}
 
     .searchbar-header {
         align-items: flex-start;

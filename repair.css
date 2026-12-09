@@ -1146,6 +1146,9 @@ img {
     .searchBtn {
         display: none;
     }
+    .searchbar input {
+    min-width: 0;
+}
 
     .page-hero {
         min-height: 260px;

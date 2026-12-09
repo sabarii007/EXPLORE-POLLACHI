@@ -1008,7 +1008,9 @@ img {
     .text nav p br {
         display: none;
     }
-
+.searchbar input {
+    min-width: 0;
+}
     .searchbar {
         width: calc(100% - 30px);
         max-width: 520px;

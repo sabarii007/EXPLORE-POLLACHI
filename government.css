@@ -1105,6 +1105,10 @@ img {
         display: none;
     }
 
+    .searchbar input {
+    min-width: 0;
+}
+
     .gov-hero {
         min-height: 260px;
         padding-bottom: 25px;

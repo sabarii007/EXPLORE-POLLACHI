@@ -1056,8 +1056,8 @@ img {
     }
 
     .searchbar input {
-    min-width: 0;
-}
+        min-width: 0;
+    }
 
 
     /* Hero */
