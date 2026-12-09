@@ -342,12 +342,25 @@
         }
     });
 
-    if (!isAdmin && wantsAdmin) {
+        if (!isAdmin && wantsAdmin) {
         showLogin();
         return;
     }
 
-    if (!isAdmin) return;
+    if (!isAdmin) {
+        var lockBtn = document.createElement("button");
+        lockBtn.type = "button";
+        lockBtn.textContent = "🔒";
+        lockBtn.title = "Admin";
+        lockBtn.setAttribute("aria-label", "Admin login");
+        lockBtn.style.cssText =
+            "position:fixed;right:16px;bottom:16px;z-index:9999;width:42px;height:42px;" +
+            "border-radius:50%;border:none;background:#017926;color:#fff;font-size:18px;" +
+            "cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);opacity:.85;";
+        lockBtn.addEventListener("click", showLogin);
+        document.body.appendChild(lockBtn);
+        return;
+    }
 
     function canEdit(record) {
         if (role === "main") return true;
