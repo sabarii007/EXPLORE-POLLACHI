@@ -881,13 +881,13 @@ footer p {
     padding-right: 36px;
 }
 
-.search-ghost .typed {
+/* .search-ghost .typed {
     color: transparent;
 }
 
 .search-ghost .remaining {
     color: #999;
-}
+} */
 
 .search-clear,
 .searchbar .search-clear,
