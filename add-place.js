@@ -3,7 +3,7 @@
     if (!firstCard || typeof places === "undefined") return;
 
     var STORE_KEY = "customPlaces";
-    var PROD_API = "https://explore-pollachi.onrender.com/api/places";
+    var PROD_API = "https://explore-pollachi.onrender.com";
     var API_URL = ["localhost", "127.0.0.1"].indexOf(location.hostname) !== -1 ? "http://localhost:8080" : PROD_API;
     var PW_KEY = "apAdminPw";
     var USER_KEY = "apAdminUser";
