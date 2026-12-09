@@ -1054,6 +1054,9 @@ img {
     .search {
         display: none;
     }
+    .searchBtn {
+        display: none;
+    }
 
     .searchbar input {
         min-width: 0;
