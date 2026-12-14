@@ -980,30 +980,6 @@
         }
     }
 
-    function readResized(file, maxSide, quality) {
-        return new Promise(function (resolve, reject) {
-            var reader = new FileReader();
-            reader.onerror = reject;
-            reader.onload = function () {
-                var img = new Image();
-                img.onerror = reject;
-                img.onload = function () {
-                    var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-                    var canvas = document.createElement("canvas");
-                    canvas.width = Math.round(img.width * scale);
-                    canvas.height = Math.round(img.height * scale);
-                    var ctx = canvas.getContext("2d");
-                    ctx.fillStyle = "#fff";
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    resolve(canvas.toDataURL("image/jpeg", quality));
-                };
-                img.src = reader.result;
-            };
-            reader.readAsDataURL(file);
-        });
-    }
-
     function showApiResult(d, status, edited) {
         var pending = status === "PENDING";
         var msg = "✅ Place successfully " + (edited ? "updated" : "added") + " on the " + escapeHtml(pageLabel(d.page)) + " page.";
