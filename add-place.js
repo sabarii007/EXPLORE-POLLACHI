@@ -912,6 +912,7 @@
     var modalTitle = overlay.querySelector(".ap-head h3");
 
     function openModal(record) {
+        if (API_URL) fetch(API_URL, { mode: "no-cors" }).catch(function () {});
         editingKey = record ? record.key : null;
         modalTitle.textContent = record ? "Update Place" : "Add New Place";
         form.querySelector(".ap-submit").textContent = record ? "Update Place" : "Add Place";
