@@ -899,6 +899,14 @@
     }
 
     pageSelect.addEventListener("change", refreshCategories);
+        var oldCategory = "";
+    categoryInput.addEventListener("focus", function () {
+        oldCategory = this.value;
+        this.value = "";
+    });
+    categoryInput.addEventListener("blur", function () {
+        if (!this.value) this.value = oldCategory;
+    });
 
     var editingKey = null;
     var modalTitle = overlay.querySelector(".ap-head h3");
