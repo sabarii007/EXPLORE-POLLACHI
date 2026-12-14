@@ -118,7 +118,7 @@
             '<div class="ap-modal ap-login">' +
             '<div class="ap-head"><h3>🔒 Admin Login</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
             '<form class="ap-login-form">' + userField +
-            '<label>Password<input type="password" name="pw" autocomplete="current-password" required></label>' +
+            '<label>Password<input type="password" name="pw" autocomplete="current-password" required ></label>' +
             '<p class="ap-error" hidden></p>' +
             '<button type="submit" class="ap-submit">Login</button>' +
             "</form>" + registerHtml + "</div>";

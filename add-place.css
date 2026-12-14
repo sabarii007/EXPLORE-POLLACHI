@@ -68,7 +68,8 @@
     display: none;
 }
 
-.ap-form label {
+.ap-form label,
+.ap-login-form label {
     display: block;
     margin-bottom: 10px;
     font-size: 13px;
@@ -78,6 +79,7 @@
 .ap-form input,
 .ap-form select,
 .ap-form textarea,
+.ap-login-form input,
 .ap-result textarea {
     display: block;
     width: 100%;
