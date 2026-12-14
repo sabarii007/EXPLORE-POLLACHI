@@ -1,6 +1,7 @@
 (function () {
-    var firstCard = document.querySelector(".filter-card");
-    if (!firstCard || typeof places === "undefined") return;
+    var firstCard = document.querySelector(".filter-card, .item");
+    var dbGrid = document.querySelector("[data-db-grid]");
+    if ((!firstCard && !dbGrid) || typeof places === "undefined") return;
 
     var STORE_KEY = "customPlaces";
     var PROD_API = "https://explore-pollachi.onrender.com";
@@ -9,11 +10,15 @@
     var USER_KEY = "apAdminUser";
     var ROLE_KEY = "apAdminRole";
     var page = location.pathname.split("/").pop() || "index.html";
-    var grid = firstCard.parentElement;
-    var cardClass = firstCard.className;
-    var textEl = firstCard.querySelector(".card-text");
-    var optEl = firstCard.querySelector(".card-option");
-    var btnEl = firstCard.querySelector(".card-button");
+    // Card layout: "filter-card" (card-text/card-option/card-button) illa "item" (item-text/category/buttons)
+    var cardType = firstCard
+        ? (firstCard.classList.contains("item") ? "item" : "filter-card")
+        : (dbGrid.getAttribute("data-card-type") || "item");
+    var grid = firstCard ? firstCard.parentElement : dbGrid;
+    var cardClass = firstCard ? firstCard.className : cardType;
+    var textEl = firstCard && firstCard.querySelector(".card-text");
+    var optEl = firstCard && firstCard.querySelector(".card-option");
+    var btnEl = firstCard && firstCard.querySelector(".card-button");
     var textTag = textEl ? textEl.tagName.toLowerCase() : "section";
     var optTag = optEl ? optEl.tagName.toLowerCase() : "nav";
     var btnTag = btnEl ? btnEl.tagName.toLowerCase() : "nav";
@@ -285,7 +290,8 @@
     }
 
     function cardHtml(key, d) {
-        var tags = (d.facilities || []).slice(0, 5).map(function (f) {
+        var tagList = (d.tags && d.tags.length) ? d.tags : (d.facilities || []).slice(0, 5);
+        var tags = tagList.map(function (f) {
             return "<span>" + escapeHtml(f) + "</span>";
         }).join("");
 
@@ -296,6 +302,19 @@
         var rating = d.rating
             ? "<p>⭐ " + escapeHtml(d.rating) + (d.reviews ? " (" + escapeHtml(d.reviews) + ")" : "") + "</p>"
             : "";
+
+        if (cardType === "item") {
+            return '<div class="' + escapeHtml(cardClass) + '">' + img +
+                '<nav class="item-text">' +
+                "<h3>" + escapeHtml(d.name) + "</h3>" +
+                (d.rating ? "<span>⭐ " + escapeHtml(d.rating) + (d.reviews ? " (" + escapeHtml(d.reviews) + ")" : "") + "</span>" : "") +
+                "<span>📍 " + escapeHtml(d.location) + "</span>" +
+                '<section class="category">' + tags + "</section>" +
+                '<section class="buttons">' +
+                '<a href="' + escapeHtml(d.map) + '" target="_blank" rel="noopener noreferrer" style="background: #e4f6e8; color: #087d43;">View on Map</a>' +
+                '<a href="#" class="details-btn" data-place="' + escapeHtml(key) + '" style="background-color: #017926; color: white;">View Details →</a>' +
+                "</section></nav></div>";
+        }
 
         return '<section class="' + escapeHtml(cardClass) + '">' + img +
             "<" + textTag + ' class="card-text">' +
@@ -316,7 +335,9 @@
         t.remove();
     }, true);
 
-    var fileKeys = Object.keys(places);
+    // places ippo full-aa DB-la irundhu varudhu (global-place-data.js-la data illa),
+    // so edit/delete ellaa places-kum allow.
+    var fileKeys = [];
 
     syncFromServer();
 
@@ -334,6 +355,10 @@
         if (document.querySelector('.details-btn[data-place="' + key + '"]')) return;
         grid.insertAdjacentHTML("beforeend", cardHtml(key, p));
     });
+
+    if (grid.querySelector(".details-btn")) {
+        grid.querySelectorAll(".db-loading").forEach(function (el) { el.remove(); });
+    }
 
     grid.querySelectorAll(".ap-img").forEach(function (img) {
         if (img.complete && img.naturalWidth === 0) {
@@ -370,7 +395,7 @@
     loadSaved().forEach(function (record) {
         var key = record.key;
         var btn = document.querySelector('.details-btn[data-place="' + key + '"]');
-        var card = btn ? btn.closest(".filter-card") : null;
+        var card = btn ? btn.closest(".filter-card, .item") : null;
         if (!card) return;
         if (getComputedStyle(card).position === "static") card.style.position = "relative";
 

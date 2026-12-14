@@ -67,15 +67,28 @@ const CATEGORY_PAGE = {
 };
 
 // ---------- 1. global-place-data.js padikkum ----------
-const dataFile = path.join(DIR, "global-place-data.js");
-if (!fs.existsSync(dataFile)) {
-    console.error("global-place-data.js inga illa. Website folder-kulla irundhu run pannunga.");
+function loadPlaces(file) {
+    const ctx = {};
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(file, "utf8") + "\n;this.__places = places;", ctx);
+    return ctx.__places || {};
+}
+// Default: global-place-data.js. Adhu already DB version-aa maathitta (places kaali),
+// global-place-data.old.js-ai try pannum. --file=xxx.js kuduthaalum aagum.
+const candidates = opt("file", "") ? [opt("file", "")] : ["global-place-data.js", "global-place-data.old.js"];
+let places = {};
+let usedFile = "";
+for (const c of candidates) {
+    const f = path.join(DIR, c);
+    if (!fs.existsSync(f)) continue;
+    try { places = loadPlaces(f); } catch (e) { places = {}; }
+    if (Object.keys(places).length) { usedFile = c; break; }
+}
+if (!usedFile) {
+    console.error("Places data irukkura file kaanom. Old data file (global-place-data.old.js) website folder-la vainga, illa --file=<name> kudunga.");
     process.exit(1);
 }
-const ctx = {};
-vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(dataFile, "utf8") + "\n;this.__places = places;", ctx);
-const places = ctx.__places;
+console.log("Data file: " + usedFile);
 
 // ---------- 2. html files-la data-place scan ----------
 const keyPages = {};
@@ -84,6 +97,30 @@ fs.readdirSync(DIR).filter((f) => f.endsWith(".html")).forEach((f) => {
     const re = /data-place="([^"]+)"/g;
     let m;
     while ((m = re.exec(html))) (keyPages[m[1]] = keyPages[m[1]] || []).push(f);
+});
+
+// Card-la irukkura tag chips (🌊 Dam, 🌳 Nature ...) HTML-la irundhu edukkum
+const keyTags = {};
+function clean(t) {
+    return t.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+}
+fs.readdirSync(DIR).filter((f) => f.endsWith(".html")).forEach((f) => {
+    const html = fs.readFileSync(path.join(DIR, f), "utf8");
+    const re = /data-place="([^"]+)"/g;
+    let m;
+    while ((m = re.exec(html))) {
+        const before = html.slice(0, m.index);
+        const start = Math.max(before.lastIndexOf('class="filter-card"'), before.lastIndexOf('class="item"'));
+        if (start === -1) continue;
+        const seg = before.slice(start);
+        const box = /<(?:section|nav)[^>]*class="(?:category|card-option)"[^>]*>([\s\S]*?)<\/(?:section|nav)>/.exec(seg);
+        if (!box) continue;
+        const tags = [];
+        const sp = /<span[^>]*>([\s\S]*?)<\/span>/g;
+        let t;
+        while ((t = sp.exec(box[1]))) { const c = clean(t[1]); if (c) tags.push(c); }
+        if (tags.length) (keyTags[m[1]] = keyTags[m[1]] || {})[f] = tags;
+    }
 });
 
 function pageFor(key, p) {
@@ -104,7 +141,11 @@ Object.keys(places).forEach((key) => {
     if (!/^[A-Za-z0-9_]+$/.test(key)) { problems.push(key + ": key-la thappu characters"); return; }
     const page = pageFor(key, p);
     if (!page) { problems.push(key + ": entha page-nu theriyala (category: " + p.category + ")"); return; }
-    records.push({ key, page, data: Object.assign({}, p, { page }) });
+    const extra = { page };
+    const byFile = keyTags[key] || {};
+    const tags = byFile[page] || byFile[Object.keys(byFile).filter((x) => x !== "index.html")[0]] || byFile["index.html"];
+    if (!p.tags && tags) extra.tags = tags;
+    records.push({ key, page, data: Object.assign({}, p, extra) });
 });
 
 fs.writeFileSync(path.join(DIR, "seed-places.json"), JSON.stringify(records, null, 2));
