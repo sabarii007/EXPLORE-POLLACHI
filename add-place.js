@@ -960,6 +960,44 @@
     function isData(src) {
         return String(src || "").indexOf("data:") === 0;
     }
+        function readResized(file, maxSide, quality) {
+        var MAX_BYTES = 30 * 1024;
+        return new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onerror = reject;
+            reader.onload = function () {
+                var img = new Image();
+                img.onerror = reject;
+                img.onload = function () {
+                    var canvas = document.createElement("canvas");
+                    var ctx = canvas.getContext("2d");
+                    var longest = Math.max(img.width, img.height);
+                    var side = Math.min(maxSide, longest);
+                    var q = quality;
+                    var out, bytes;
+                    do {
+                        var scale = side / longest;
+                        canvas.width = Math.max(1, Math.round(img.width * scale));
+                        canvas.height = Math.max(1, Math.round(img.height * scale));
+                        ctx.fillStyle = "#fff";
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        out = canvas.toDataURL("image/jpeg", q);
+                        bytes = Math.ceil((out.length - out.indexOf(",") - 1) * 3 / 4);
+                        if (q > 0.5) {
+                            q -= 0.1;
+                        } else {
+                            side = Math.round(side * 0.85);
+                            q = quality;
+                        }
+                    } while (bytes > MAX_BYTES && side > 50);
+                    resolve(out);
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
 
     function fillForm(record) {
         var d = record.data;
