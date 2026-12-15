@@ -106,7 +106,7 @@
     // ---------- Helpers ----------
     function normLabel(text) {
         return text
-            .replace(/[^\p{L}\p{N}&\/+\-. ]/gu, "")   // emoji remove
+            .replace(/[^\p{L}\p{N}&\/+\-. ]/gu, "")  
             .replace(/\s+/g, " ")
             .trim()
             .toLowerCase();
@@ -212,7 +212,7 @@
 
         function applySort() {
             if (!sortSelect) return;
-            const mode = sortSelect.selectedIndex;   // 0 nearest, 1 popular, 2 A-Z, 3 Z-A
+            const mode = sortSelect.selectedIndex;   
             const list = originalOrder.slice();
 
             if (mode === 1) {
