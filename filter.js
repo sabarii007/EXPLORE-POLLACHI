@@ -1,11 +1,7 @@
-// =====================================================
-// UNIVERSAL FILTER + SORT  (ellaa category pages-kum oru file)
-// Use: <script src="filter.js" defer></script>  (index.js-ku appuram)
-// =====================================================
+
 (function () {
 
-    // ---------- Pill label -> match rule ----------
-    // Key = pill label (emoji illama, lowercase). Value = RegExp or function(text, card)
+
     const RULES = {
         // Home page filters
         "theatres": /theatre|theater/,
@@ -134,7 +130,7 @@
         return (h ? h.textContent : card.textContent).trim().toLowerCase();
     }
 
-    // Card text + index.js "places" data (description, facilities...) serthu search pannum
+
     function cardText(card) {
         let text = card.textContent;
         if (typeof places !== "undefined") {
@@ -156,17 +152,16 @@
         if (typeof rule === "function") return rule(text, card);
         if (rule instanceof RegExp) return rule.test(text);
 
-        // Rule illa-na: label-a appadiye text-la thedum
+
         return text.indexOf(label) !== -1;
     }
 
-    // ---------- Setup each pill group ----------
+
     const allPillBoxes = Array.prototype.slice.call(document.querySelectorAll(".filter-pills"));
 
     allPillBoxes.forEach(function (box, i) {
         const nextBox = allPillBoxes[i + 1] || null;
 
-        // Intha pill box-ku keela, next pill box varaikkum irukkura cards
         const cards = Array.prototype.slice
             .call(document.querySelectorAll(".filter-card, .item"))
             .filter(function (card) {
@@ -184,7 +179,7 @@
         const texts = new Map();
         cards.forEach(function (c) { texts.set(c, cardText(c)); });
 
-        // "No results" message
+
         const empty = document.createElement("p");
         empty.className = "filter-empty";
         empty.textContent = "No results found for this filter.";
@@ -199,10 +194,15 @@
         function applyFilter() {
             const activePill = box.querySelector(".pill.active") || pills[0];
             const label = normLabel(activePill.textContent);
+            const isAll = /^all\b/.test(label);
+            const ordered = Array.prototype.slice.call(parent.children).filter(function (c) {
+                return texts.has(c);
+            });
             let visible = 0;
 
-            cards.forEach(function (card) {
-                const show = matches(label, texts.get(card), card);
+            ordered.forEach(function (card) {
+                let show = matches(label, texts.get(card), card);
+                if (isAll && visible >= 6) show = false;
                 card.style.display = show ? "" : "none";
                 if (show) visible++;
             });
