@@ -52,10 +52,10 @@
     }
 
     function clearSession() {
-        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
-        try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) { }
+        try { localStorage.removeItem(STORE_KEY); } catch (e) { }
         [PW_KEY, USER_KEY, ROLE_KEY].forEach(function (k) {
-            try { sessionStorage.removeItem(k); } catch (e) {}
+            try { sessionStorage.removeItem(k); } catch (e) { }
         });
     }
 
@@ -85,7 +85,7 @@
                     sessionStorage.setItem(USER_KEY, j.username);
                     sessionStorage.setItem(ROLE_KEY, j.role);
                     sessionStorage.setItem(PW_KEY, pw);
-                } catch (e) {}
+                } catch (e) { }
             });
         });
     }
@@ -110,14 +110,14 @@
             : "";
         var registerHtml = API_URL
             ? '<p class="ap-switch"><a href="#" class="ap-to-register">I need administrator access to proceed with the installation. Please grant me the required permissions.</a></p>' +
-              '<form class="ap-register-form" hidden>' +
-              '<label>New username<input name="user" autocomplete="username" placeholder="sabari_1" required></label>' +
-              '<label>Password<input type="password" name="pw" autocomplete="new-password" required></label>' +
-              '<label>Password again<input type="password" name="pw2" autocomplete="new-password" required></label>' +
-              '<p class="ap-reg-msg ap-error" hidden></p>' +
-              '<button type="submit" class="ap-submit">Request access</button>' +
-              '<p class="ap-switch"><a href="#" class="ap-to-login">Please log in again.</a></p>' +
-              "</form>"
+            '<form class="ap-register-form" hidden>' +
+            '<label>New username<input name="user" autocomplete="username" placeholder="sabari_1" required></label>' +
+            '<label>Password<input type="password" name="pw" autocomplete="new-password" required></label>' +
+            '<label>Password again<input type="password" name="pw2" autocomplete="new-password" required></label>' +
+            '<p class="ap-reg-msg ap-error" hidden></p>' +
+            '<button type="submit" class="ap-submit">Request access</button>' +
+            '<p class="ap-switch"><a href="#" class="ap-to-login">Please log in again.</a></p>' +
+            "</form>"
             : "";
         box.innerHTML =
             '<div class="ap-modal ap-login">' +
@@ -147,7 +147,7 @@
                 ? serverLogin(user, pw)
                 : sha256Hex(pw).then(function (hex) {
                     if (hex !== ADMIN_HASH) throw new Error("Password thappu.");
-                    try { localStorage.setItem(SESSION_KEY, String(Date.now() + SESSION_MS)); } catch (err) {}
+                    try { localStorage.setItem(SESSION_KEY, String(Date.now() + SESSION_MS)); } catch (err) { }
                 });
             attempt.then(function () {
                 location.replace(cleanUrl());
@@ -262,18 +262,27 @@
         return call(method, "/api/places" + path, body);
     }
 
+    function slimList(list) {
+        return list.map(function (r) {
+            var c = JSON.parse(JSON.stringify(r));
+            if (c.data) {
+                if (isData(c.data.image)) c.data.image = "";
+                c.data.subImages = (c.data.subImages || []).filter(function (x) { return !isData(x); });
+            }
+            return c;
+        });
+    }
+
     function syncFromServer() {
         if (!API_URL) return;
         fetch(API_URL + "/api/places", { headers: authHeaders() }).then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.json();
         }).then(function (list) {
-            var old = loadRaw();
-            if (JSON.stringify(list) === JSON.stringify(old)) return;
-            if (old.length && !localStorage.getItem(STORE_KEY + "Backup")) {
-                localStorage.setItem(STORE_KEY + "Backup", JSON.stringify(old));
-            }
-            if (saveAll(list)) location.reload();
+            var old = JSON.stringify(loadRaw());
+            if (JSON.stringify(list) === old || JSON.stringify(slimList(list)) === old) return;
+            try { localStorage.removeItem(STORE_KEY + "Backup"); } catch (e) { }
+            if (saveAll(list) || saveAll(slimList(list))) location.reload();
         }).catch(function (err) {
             console.warn("Backend connect aagala:", err.message);
         });
@@ -335,8 +344,7 @@
         t.remove();
     }, true);
 
-    // places ippo full-aa DB-la irundhu varudhu (global-place-data.js-la data illa),
-    // so edit/delete ellaa places-kum allow.
+
     var fileKeys = [];
 
     syncFromServer();
@@ -367,7 +375,7 @@
         }
     });
 
-        if (!isAdmin && wantsAdmin) {
+    if (!isAdmin && wantsAdmin) {
         showLogin();
         return;
     }
@@ -603,7 +611,7 @@
         var t = prompt("Please paste your GitHub Personal Access Token (PAT) with **Contents: Read and write** permission.");
         if (!t) return "";
         t = t.trim();
-        try { sessionStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+        try { sessionStorage.setItem(TOKEN_KEY, t); } catch (e) { }
         return t;
     }
 
@@ -708,7 +716,7 @@
             return true;
         }).catch(function (err) {
             if (err.status === 401) {
-                try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+                try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { }
                 status("❌ The token is invalid or has expired. Please generate a new GitHub Personal Access Token and try again.");
             } else if (err.status === 403 || err.status === 404) {
                 status("❌ This token does not have permission to write to the repository. Please update the token permissions to **Contents: Read and write** and try again. (" + err.message + ")");
@@ -826,53 +834,53 @@
         adminsBtn.textContent = "Admins";
         adminsBtn.addEventListener("click", openAdminsPanel);
         document.body.appendChild(adminsBtn);
-        call("GET", "/api/admins").then(updateAdminCount).catch(function () {});
+        call("GET", "/api/admins").then(updateAdminCount).catch(function () { });
     }
 
     function openPendingPanel() {
-    var box = document.createElement("div");
-    box.className = "ap-overlay ap-show";
-    box.innerHTML =
-        '<div class="ap-modal ap-login">' +
-        '<div class="ap-head"><h3>Pending Places</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
-        '<div class="ap-admin-list"></div></div>';
-    document.body.appendChild(box);
-    box.querySelector(".ap-x").addEventListener("click", function () { box.remove(); });
-    var list = box.querySelector(".ap-admin-list");
-    var rows = loadRaw().filter(function (r) { return r.status === "PENDING"; });
-    if (!rows.length) {
-        list.textContent = "Pending places illa.";
-        return;
+        var box = document.createElement("div");
+        box.className = "ap-overlay ap-show";
+        box.innerHTML =
+            '<div class="ap-modal ap-login">' +
+            '<div class="ap-head"><h3>Pending Places</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
+            '<div class="ap-admin-list"></div></div>';
+        document.body.appendChild(box);
+        box.querySelector(".ap-x").addEventListener("click", function () { box.remove(); });
+        var list = box.querySelector(".ap-admin-list");
+        var rows = loadRaw().filter(function (r) { return r.status === "PENDING"; });
+        if (!rows.length) {
+            list.textContent = "Pending places illa.";
+            return;
+        }
+        rows.forEach(function (r) {
+            var line = document.createElement("div");
+            line.className = "ap-admin-row";
+            var a = document.createElement("a");
+            a.href = r.data.page;
+            a.textContent = r.data.name + " (" + (r.owner || "") + ") → " + pageLabel(r.data.page);
+            line.appendChild(a);
+            list.appendChild(line);
+        });
     }
-    rows.forEach(function (r) {
-        var line = document.createElement("div");
-        line.className = "ap-admin-row";
-        var a = document.createElement("a");
-        a.href = r.data.page;
-        a.textContent = r.data.name + " (" + (r.owner || "") + ") → " + pageLabel(r.data.page);
-        line.appendChild(a);
-        list.appendChild(line);
-    });
-}
 
-if (role === "main") {
-    var pendBtn = document.createElement("button");
-    pendBtn.type = "button";
-    pendBtn.className = "ap-admins-btn";
-    pendBtn.style.bottom = "120px";
-    var pendCount = loadRaw().filter(function (r) { return r.status === "PENDING"; }).length;
-    pendBtn.textContent = "⏳ Pending (" + pendCount + ")";
-    pendBtn.addEventListener("click", openPendingPanel);
-    document.body.appendChild(pendBtn);
-}
+    if (role === "main") {
+        var pendBtn = document.createElement("button");
+        pendBtn.type = "button";
+        pendBtn.className = "ap-admins-btn";
+        pendBtn.style.bottom = "120px";
+        var pendCount = loadRaw().filter(function (r) { return r.status === "PENDING"; }).length;
+        pendBtn.textContent = "⏳ Pending (" + pendCount + ")";
+        pendBtn.addEventListener("click", openPendingPanel);
+        document.body.appendChild(pendBtn);
+    }
 
     var logoutBtn = document.createElement("button");
     logoutBtn.type = "button";
     logoutBtn.className = "ap-logout";
     logoutBtn.textContent = "🚪 Logout";
     logoutBtn.addEventListener("click", function () {
-        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
-        try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) { }
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { }
         clearSession();
         location.replace(cleanUrl());
     });
@@ -936,7 +944,7 @@ if (role === "main") {
     }
 
     pageSelect.addEventListener("change", refreshCategories);
-        var oldCategory = "";
+    var oldCategory = "";
     categoryInput.addEventListener("focus", function () {
         oldCategory = this.value;
         this.value = "";
@@ -949,7 +957,7 @@ if (role === "main") {
     var modalTitle = overlay.querySelector(".ap-head h3");
 
     function openModal(record) {
-        if (API_URL) fetch(API_URL, { mode: "no-cors" }).catch(function () {});
+        if (API_URL) fetch(API_URL, { mode: "no-cors" }).catch(function () { });
         editingKey = record ? record.key : null;
         modalTitle.textContent = record ? "Update Place" : "Add New Place";
         form.querySelector(".ap-submit").textContent = record ? "Update Place" : "Add Place";
@@ -997,7 +1005,7 @@ if (role === "main") {
     function isData(src) {
         return String(src || "").indexOf("data:") === 0;
     }
-        function readResized(file, maxSide, quality) {
+    function readResized(file, maxSide, quality) {
         var MAX_BYTES = 30 * 1024;
         return new Promise(function (resolve, reject) {
             var reader = new FileReader();
@@ -1088,7 +1096,7 @@ if (role === "main") {
 
         result.innerHTML =
             "<p class=\"ap-ok\">" + (stored
-                ? "✅ Place successfully " + (edited ? "updated" : "added") + " on the " + escapeHtml(pageLabel(d.page)) + " page. " + (API_URL ? "Successfully saved to the server." : "This change is visible only in this browser.") 
+                ? "✅ Place successfully " + (edited ? "updated" : "added") + " on the " + escapeHtml(pageLabel(d.page)) + " page. " + (API_URL ? "Successfully saved to the server." : "This change is visible only in this browser.")
                 : "⚠️ Browser storage is full or blocked. Please paste the code provided below.") + "</p>" +
             '<button type="button" class="ap-publish">🚀 Publish to GitHub</button><p class="ap-gh-status"></p>' +
             "<p>No, do it manually: Paste only this entry inside `global-place-data.js`, within `const places = { ... }`. No HTML is required.</p>" +
