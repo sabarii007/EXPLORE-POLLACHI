@@ -650,13 +650,13 @@
     }
 
     function upsertEntry(text, key, entryText) {
-        if (!/^[A-Za-z0-9_]+$/.test(key)) throw new Error("Key thappu: " + key);
+        if (!/^[A-Za-z0-9_]+$/.test(key)) throw new Error("Key Error: " + key);
         var eol = text.indexOf("\r\n") !== -1 ? "\r\n" : "\n";
         var entry = entryText.split("\n").join(eol);
         var start = text.indexOf("const places");
-        if (start === -1) throw new Error("const places file-la kaanom.");
+        if (start === -1) throw new Error("The const places declaration was not found.");
         var closeMatch = /\r?\n\};/.exec(text.slice(start));
-        if (!closeMatch) throw new Error("places object mudiyura idam kaanom.");
+        if (!closeMatch) throw new Error("Could not find the closing position of the places object.");
         var close = start + closeMatch.index;
         var body = text.slice(start, close);
         var re = new RegExp("(\\r?\\n)    " + key + ": \\{[\\s\\S]*?\\r?\\n    \\},?");
@@ -828,6 +828,43 @@
         document.body.appendChild(adminsBtn);
         call("GET", "/api/admins").then(updateAdminCount).catch(function () {});
     }
+
+    function openPendingPanel() {
+    var box = document.createElement("div");
+    box.className = "ap-overlay ap-show";
+    box.innerHTML =
+        '<div class="ap-modal ap-login">' +
+        '<div class="ap-head"><h3>Pending Places</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
+        '<div class="ap-admin-list"></div></div>';
+    document.body.appendChild(box);
+    box.querySelector(".ap-x").addEventListener("click", function () { box.remove(); });
+    var list = box.querySelector(".ap-admin-list");
+    var rows = loadRaw().filter(function (r) { return r.status === "PENDING"; });
+    if (!rows.length) {
+        list.textContent = "Pending places illa.";
+        return;
+    }
+    rows.forEach(function (r) {
+        var line = document.createElement("div");
+        line.className = "ap-admin-row";
+        var a = document.createElement("a");
+        a.href = r.data.page;
+        a.textContent = r.data.name + " (" + (r.owner || "") + ") → " + pageLabel(r.data.page);
+        line.appendChild(a);
+        list.appendChild(line);
+    });
+}
+
+if (role === "main") {
+    var pendBtn = document.createElement("button");
+    pendBtn.type = "button";
+    pendBtn.className = "ap-admins-btn";
+    pendBtn.style.bottom = "120px";
+    var pendCount = loadRaw().filter(function (r) { return r.status === "PENDING"; }).length;
+    pendBtn.textContent = "⏳ Pending (" + pendCount + ")";
+    pendBtn.addEventListener("click", openPendingPanel);
+    document.body.appendChild(pendBtn);
+}
 
     var logoutBtn = document.createElement("button");
     logoutBtn.type = "button";
