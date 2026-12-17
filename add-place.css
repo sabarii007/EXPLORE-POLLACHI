@@ -341,7 +341,7 @@
 .ap-admins-btn {
     position: fixed;
     right: 20px;
-    bottom: 180px;
+    bottom: 120px;
     z-index: 9000;
     padding: 8px 14px;
     border: none;
@@ -437,4 +437,91 @@
 .ap-register-form {
     max-height: 70vh;
     overflow-y: auto;
+}
+/* ---------- Admin menu (header, search bar pakkathula) ---------- */
+.ap-menu {
+    position: relative;
+    margin: 0 20px 0 12px;
+    flex-shrink: 0;
+}
+
+.ap-has-menu .search {
+    margin-right: 0;
+}
+
+.ap-menu-float {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 9000;
+    margin: 0;
+}
+
+.ap-menu-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #017926;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.ap-menu-toggle:hover {
+    background: #015f1e;
+}
+
+.ap-menu-badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #d93025;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+
+.ap-menu-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 9500;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 180px;
+    max-width: calc(100vw - 24px);
+    padding: 10px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.ap-menu-panel[hidden],
+.ap-menu-badge[hidden] {
+    display: none;
+}
+
+.ap-menu-panel .ap-open,
+.ap-menu-panel .ap-admins-btn,
+.ap-menu-panel .ap-logout {
+    position: static;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    box-shadow: none;
+    font-size: 14px;
+    text-align: left;
 }
