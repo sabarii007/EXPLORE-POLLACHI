@@ -71,7 +71,7 @@ public class AdminController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Location kudunga");
         }
         checkPassword(pw);
-        if (users.findByUsername(phone).isPresent()) {
+        if (auth.isMainUsername(phone) || users.findByUsername(phone).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Intha phone number already register aagirukku");
         }
         if (users.findByEmailIgnoreCase(email).isPresent()) {

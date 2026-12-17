@@ -15,12 +15,24 @@ public class AuthService {
     public record Caller(String username, boolean main) {}
 
     private final AdminUserRepository users;
+    private final String adminUsername;
     private final String adminPassword;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public AuthService(AdminUserRepository users, @Value("${admin.password}") String adminPassword) {
+    public AuthService(AdminUserRepository users,
+                       @Value("${admin.username}") String adminUsername,
+                       @Value("${admin.password}") String adminPassword) {
         this.users = users;
+        String u = adminUsername == null ? "" : adminUsername.trim();
+        if (!u.matches("[6-9][0-9]{9}")) {
+            throw new IllegalStateException("ADMIN_USERNAME must be a 10 digit phone number (example: 9876543210)");
+        }
+        this.adminUsername = u;
         this.adminPassword = adminPassword;
+    }
+
+    public boolean isMainUsername(String username) {
+        return adminUsername.equals(username);
     }
 
     public String hash(String password) {
@@ -32,8 +44,11 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login pannunga");
         }
         String name = user == null ? "" : user.trim().toLowerCase();
-        if (name.isEmpty() || name.equals("admin")) {
-            if (sameText(pw, adminPassword)) return new Caller("admin", true);
+        if (!name.matches("[6-9][0-9]{9}")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Phone number mattum username-ah kudukkanum");
+        }
+        if (name.equals(adminUsername)) {
+            if (sameText(pw, adminPassword)) return new Caller(adminUsername, true);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Username illa password thappu");
         }
         AdminUser u = users.findByUsername(name).orElse(null);

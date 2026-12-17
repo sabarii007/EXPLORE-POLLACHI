@@ -127,7 +127,7 @@
         var box = document.createElement("div");
         box.className = "ap-overlay ap-show";
         var userField = API_URL
-            ? '<label>Phone number<input name="user" type="text" inputmode="numeric" autocomplete="username" placeholder="9876543210" required></label>'
+            ? '<label>Phone number<input name="user" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="username" placeholder="9876543210" required></label>'
             : "";
         var extraHtml = API_URL
             ? '<p class="ap-switch ap-login-links"><a href="#" class="ap-to-forgot">Forgot password?</a><br><a href="#" class="ap-to-register">New sub admin? Sign up</a></p>' +

@@ -1,4 +1,3 @@
-
 (function () {
 
 
@@ -200,9 +199,34 @@
             });
             let visible = 0;
 
+            // "All" view: oru pill-ku oru card + endha pill-kum match aagadha ellaa cards
+            const allowed = new Set();
+            if (isAll) {
+                const pillLabels = pills.map(function (p) { return normLabel(p.textContent); })
+                    .filter(function (l) { return !/^all\b/.test(l); });
+
+                pillLabels.forEach(function (pl) {
+                    for (let k = 0; k < ordered.length; k++) {
+                        const c = ordered[k];
+                        if (!allowed.has(c) && matches(pl, texts.get(c), c)) {
+                            allowed.add(c);
+                            break;
+                        }
+                    }
+                });
+
+                ordered.forEach(function (c) {
+                    const matchesAnyPill = pillLabels.some(function (pl) {
+                        return matches(pl, texts.get(c), c);
+                    });
+                    if (!matchesAnyPill) allowed.add(c);
+                });
+            }
+
             ordered.forEach(function (card) {
-                let show = matches(label, texts.get(card), card);
-                if (isAll && visible >= 6) show = false;
+                const show = isAll
+                    ? allowed.has(card)
+                    : matches(label, texts.get(card), card);
                 card.style.display = show ? "" : "none";
                 if (show) visible++;
             });
