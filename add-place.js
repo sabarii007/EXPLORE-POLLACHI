@@ -956,19 +956,20 @@
                     var line = document.createElement("div");
                     line.className = "ap-admin-row";
                     var name = document.createElement("div");
-                    name.style.cssText = "text-align:left;line-height:1.5;";
+                    line.style.flexWrap = "wrap";
+                    name.style.cssText = "display:block;flex:1 1 100%;min-width:0;text-align:left;line-height:1.5;";
                     var uname = document.createElement("a");
                     uname.href = "#";
-                    uname.style.cssText = "font-weight:700;color:#1a73e8;text-decoration:underline;cursor:pointer;";
+                    uname.style.cssText = "display:inline-block;font-weight:700;color:#1a73e8;text-decoration:underline;cursor:pointer;";
                     uname.textContent = row.username + (row.status === "APPROVED" ? " ✅" : " ⏳ waiting");
                     var info = document.createElement("div");
                     info.hidden = true;
-                    info.style.cssText = "margin-top:4px;padding:6px 8px;background:#f1f3f4;border-radius:6px;font-size:13px;";
+                    info.style.cssText = "display:block;margin-top:6px;padding:8px 10px;background:#f1f3f4;border-radius:6px;font-size:13px;line-height:1.7;word-break:break-word;";
                     info.innerHTML =
-                        "<strong>Name:</strong> " + escapeHtml(row.name || "-") +
-                        "<br><strong>Phone:</strong> " + escapeHtml(row.username) +
-                        "<br><strong>Email:</strong> " + escapeHtml(row.email || "-") +
-                        "<br><strong>Location:</strong> " + escapeHtml(row.location || "-");
+                        "<div style='display:block'><strong>Name:</strong> " + escapeHtml(row.name || "-") + "</div>" +
+                        "<div style='display:block'><strong>Phone:</strong> " + escapeHtml(row.username) + "</div>" +
+                        "<div style='display:block'><strong>Email:</strong> " + escapeHtml(row.email || "-") + "</div>" +
+                        "<div style='display:block'><strong>Location:</strong> " + escapeHtml(row.location || "-") + "</div>";
                     uname.addEventListener("click", function (e) {
                         e.preventDefault();
                         info.hidden = !info.hidden;
