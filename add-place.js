@@ -90,51 +90,96 @@
         });
     }
 
-    function serverRegister(user, pw) {
+       function readError(res) {
+        return res.json().catch(function () { return {}; }).then(function (j) {
+            if (!res.ok) throw new Error(j.message || ("HTTP " + res.status));
+            return j;
+        });
+    }
+
+    function serverRegister(data) {
         return fetch(API_URL + "/api/admins/register", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: user, password: pw })
-        }).then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (j) {
-                if (!res.ok) throw new Error(j.message || ("HTTP " + res.status));
-            });
-        });
+            body: JSON.stringify(data)
+        }).then(readError);
+    }
+
+    function serverReset(phone, email, newPassword) {
+        return fetch(API_URL + "/api/admins/reset-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phone: phone, email: email, newPassword: newPassword })
+        }).then(readError);
+    }
+
+    function pwField(name, label, auto) {
+        return '<label>' + label +
+            '<span class="ap-pw"><input type="password" name="' + name + '" autocomplete="' + auto + '" required>' +
+            '<button type="button" class="ap-eye" aria-label="Show password" title="Show password">👁</button></span></label>';
+    }
+
+    function friendlyError(err) {
+        return err instanceof TypeError ? "Unable to connect to the server. Please try again later." : err.message;
     }
 
     function showLogin() {
         var box = document.createElement("div");
         box.className = "ap-overlay ap-show";
         var userField = API_URL
-            ? '<label>Username<input name="user" autocomplete="username" placeholder="admin" required></label>'
+            ? '<label>Phone number<input name="user" type="text" inputmode="numeric" autocomplete="username" placeholder="9876543210" required></label>'
             : "";
-        var registerHtml = API_URL
-            ? '<p class="ap-switch"><a href="#" class="ap-to-register">I need administrator access to proceed with the installation. Please grant me the required permissions.</a></p>' +
+        var extraHtml = API_URL
+            ? '<p class="ap-switch ap-login-links"><a href="#" class="ap-to-forgot">Forgot password?</a><br><a href="#" class="ap-to-register">New sub admin? Sign up</a></p>' +
             '<form class="ap-register-form" hidden>' +
-            '<label>New username<input name="user" autocomplete="username" placeholder="sabari_1" required></label>' +
-            '<label>Password<input type="password" name="pw" autocomplete="new-password" required></label>' +
-            '<label>Password again<input type="password" name="pw2" autocomplete="new-password" required></label>' +
+            '<label>Name<input name="name" autocomplete="name" maxlength="80" required></label>' +
+            '<label>Location<span class="ap-pw"><input name="location" maxlength="255" placeholder="Area, city" required>' +
+            '<button type="button" class="ap-gps" title="Use my location">📍 GPS</button></span></label>' +
+            '<label>Phone number (username)<input name="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="username" placeholder="9876543210" required></label>' +
+            '<label>Email<input name="email" type="email" autocomplete="email" required></label>' +
+            pwField("pw", "Password", "new-password") +
+            pwField("pw2", "Password again", "new-password") +
             '<p class="ap-reg-msg ap-error" hidden></p>' +
-            '<button type="submit" class="ap-submit">Request access</button>' +
-            '<p class="ap-switch"><a href="#" class="ap-to-login">Please log in again.</a></p>' +
+            '<button type="submit" class="ap-submit">Sign up</button>' +
+            '<p class="ap-switch"><a href="#" class="ap-to-login">Already have an account? Login</a></p>' +
+            "</form>" +
+            '<form class="ap-forgot-form" hidden>' +
+            '<label>Phone number<input name="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="username" required></label>' +
+            '<label>Registered email<input name="email" type="email" autocomplete="email" required></label>' +
+            pwField("pw", "New password", "new-password") +
+            pwField("pw2", "New password again", "new-password") +
+            '<p class="ap-forgot-msg ap-error" hidden></p>' +
+            '<button type="submit" class="ap-submit">Reset password</button>' +
+            '<p class="ap-switch"><a href="#" class="ap-to-login">Back to login</a></p>' +
             "</form>"
             : "";
         box.innerHTML =
             '<div class="ap-modal ap-login">' +
-            '<div class="ap-head"><h3>🔒 Admin Login</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
+            '<div class="ap-head"><h3 class="ap-title">🔒 Admin Login</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
             '<form class="ap-login-form">' + userField +
-            '<label>Password<input type="password" name="pw" autocomplete="current-password" required ></label>' +
+            pwField("pw", "Password", "current-password") +
             '<p class="ap-error" hidden></p>' +
             '<button type="submit" class="ap-submit">Login</button>' +
-            "</form>" + registerHtml + "</div>";
+            "</form>" + extraHtml + "</div>";
         document.body.appendChild(box);
 
         var loginForm = box.querySelector(".ap-login-form");
-        var error = box.querySelector(".ap-error");
+        var error = loginForm.querySelector(".ap-error");
         var fails = 0;
 
         box.querySelector(".ap-x").addEventListener("click", function () { box.remove(); });
         (loginForm.elements.user || loginForm.elements.pw).focus();
+
+        box.addEventListener("click", function (e) {
+            var eye = e.target.closest(".ap-eye");
+            if (!eye) return;
+            var input = eye.parentNode.querySelector("input");
+            var show = input.type === "password";
+            input.type = show ? "text" : "password";
+            eye.textContent = show ? "🙈" : "👁";
+            eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
+            eye.title = show ? "Hide password" : "Show password";
+        });
 
         loginForm.addEventListener("submit", function (e) {
             e.preventDefault();
@@ -174,20 +219,68 @@
         if (!API_URL) return;
 
         var regForm = box.querySelector(".ap-register-form");
+        var forgotForm = box.querySelector(".ap-forgot-form");
         var regMsg = box.querySelector(".ap-reg-msg");
-        var loginLink = box.querySelector(".ap-switch");
+        var forgotMsg = box.querySelector(".ap-forgot-msg");
+        var links = box.querySelector(".ap-login-links");
+        var title = box.querySelector(".ap-title");
+        var coords = { lat: null, lng: null };
 
-        box.querySelector(".ap-to-register").addEventListener("click", function (e) {
-            e.preventDefault();
-            loginForm.hidden = true;
-            loginLink.hidden = true;
-            regForm.hidden = false;
+        function view(name) {
+            loginForm.hidden = name !== "login";
+            links.hidden = name !== "login";
+            regForm.hidden = name !== "register";
+            forgotForm.hidden = name !== "forgot";
+            title.textContent = name === "register" ? "📝 Sub Admin Sign up" : name === "forgot" ? "🔑 Reset password" : "🔒 Admin Login";
+        }
+
+        function showMsg(el, text, ok) {
+            el.textContent = text;
+            el.classList.toggle("ap-okmsg", !!ok);
+            el.hidden = false;
+        }
+
+        box.querySelector(".ap-to-register").addEventListener("click", function (e) { e.preventDefault(); view("register"); });
+        box.querySelector(".ap-to-forgot").addEventListener("click", function (e) { e.preventDefault(); view("forgot"); });
+        Array.prototype.forEach.call(box.querySelectorAll(".ap-to-login"), function (a) {
+            a.addEventListener("click", function (e) { e.preventDefault(); view("login"); });
         });
-        box.querySelector(".ap-to-login").addEventListener("click", function (e) {
-            e.preventDefault();
-            regForm.hidden = true;
-            loginForm.hidden = false;
-            loginLink.hidden = false;
+
+        var gpsBtn = regForm.querySelector(".ap-gps");
+        gpsBtn.addEventListener("click", function () {
+            regMsg.hidden = true;
+            if (!navigator.geolocation) {
+                showMsg(regMsg, "Intha browser-la GPS support illa. Location-a type pannunga.");
+                return;
+            }
+            gpsBtn.disabled = true;
+            gpsBtn.textContent = "Locating...";
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                coords.lat = pos.coords.latitude;
+                coords.lng = pos.coords.longitude;
+                var fallback = coords.lat.toFixed(5) + ", " + coords.lng.toFixed(5);
+                fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=" + coords.lat + "&lon=" + coords.lng)
+                    .then(function (r) { return r.json(); })
+                    .then(function (j) {
+                        var a = j.address || {};
+                        var parts = [a.suburb || a.neighbourhood || a.village || a.hamlet, a.city || a.town || a.county, a.state].filter(Boolean);
+                        regForm.elements.location.value = parts.length ? parts.join(", ") : fallback;
+                    })
+                    .catch(function () { regForm.elements.location.value = fallback; })
+                    .then(function () {
+                        gpsBtn.disabled = false;
+                        gpsBtn.textContent = "📍 GPS";
+                    });
+            }, function (err) {
+                gpsBtn.disabled = false;
+                gpsBtn.textContent = "📍 GPS";
+                showMsg(regMsg, err.code === 1 ? "Location permission kudukkala. Browser settings-la allow pannunga illa type pannunga." : "Location edukka mudiyala. Type pannunga.");
+            }, { enableHighAccuracy: true, timeout: 15000 });
+        });
+
+        regForm.elements.location.addEventListener("input", function () {
+            coords.lat = null;
+            coords.lng = null;
         });
 
         regForm.addEventListener("submit", function (e) {
@@ -197,19 +290,44 @@
             regMsg.hidden = true;
             regMsg.classList.remove("ap-okmsg");
             if (f.pw.value !== f.pw2.value) {
-                regMsg.textContent = "Rendu password-um match aagala.";
-                regMsg.hidden = false;
+                showMsg(regMsg, "Rendu password-um match aagala.");
                 return;
             }
             btn.disabled = true;
-            serverRegister(f.user.value.trim().toLowerCase(), f.pw.value).then(function () {
-                regMsg.textContent = "✅ Request submitted successfully. You can log in once the main administrator grants you permission.";
-                regMsg.classList.add("ap-okmsg");
-                regMsg.hidden = false;
+            serverRegister({
+                name: f.name.value.trim(),
+                phone: f.phone.value.trim(),
+                email: f.email.value.trim().toLowerCase(),
+                password: f.pw.value,
+                location: f.location.value.trim(),
+                latitude: coords.lat,
+                longitude: coords.lng
+            }).then(function () {
+                showMsg(regMsg, "✅ Request submitted successfully. You can log in once the main administrator grants you permission.", true);
                 regForm.reset();
             }).catch(function (err) {
-                regMsg.textContent = err instanceof TypeError ? "Unable to connect to the server. Please try again later." : err.message;
-                regMsg.hidden = false;
+                showMsg(regMsg, friendlyError(err));
+            }).then(function () {
+                btn.disabled = false;
+            });
+        });
+
+        forgotForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var btn = forgotForm.querySelector(".ap-submit");
+            var f = forgotForm.elements;
+            forgotMsg.hidden = true;
+            forgotMsg.classList.remove("ap-okmsg");
+            if (f.pw.value !== f.pw2.value) {
+                showMsg(forgotMsg, "Rendu password-um match aagala.");
+                return;
+            }
+            btn.disabled = true;
+            serverReset(f.phone.value.trim(), f.email.value.trim().toLowerCase(), f.pw.value).then(function () {
+                showMsg(forgotMsg, "✅ Password maathiyaachu. Ippo login pannalaam.", true);
+                forgotForm.reset();
+            }).catch(function (err) {
+                showMsg(forgotMsg, friendlyError(err));
             }).then(function () {
                 btn.disabled = false;
             });

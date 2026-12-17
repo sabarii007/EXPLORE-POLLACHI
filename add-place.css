@@ -382,3 +382,59 @@
     display: flex;
     gap: 6px;
 }
+.ap-pw {
+    position: relative;
+    display: block;
+}
+
+.ap-pw input {
+    padding-right: 64px;
+}
+
+.ap-eye,
+.ap-gps {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-40%);
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    cursor: pointer;
+    color: #087d43;
+    font-weight: 600;
+}
+
+.ap-eye {
+    font-size: 18px;
+}
+
+.ap-register-form label,
+.ap-forgot-form label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ap-register-form input,
+.ap-forgot-form input {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 400;
+    box-sizing: border-box;
+}
+
+.ap-forgot-form[hidden] {
+    display: none;
+}
+
+.ap-register-form {
+    max-height: 70vh;
+    overflow-y: auto;
+}

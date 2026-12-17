@@ -1,29 +1,155 @@
 package com.pollachi.api;
 
-import jakarta.persistence.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
-@Entity
-@Table(name = "admin_users")
-public class AdminUser {
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@RestController
+@RequestMapping("/api/admins")
+public class AdminController {
 
-    @Column(unique = true, nullable = false, length = 50)
-    private String username;
+    public record RegisterRequest(String name, String phone, String email, String password,
+                                  String location, Double latitude, Double longitude) {}
 
-    @Column(name = "password_hash", nullable = false, length = 100)
-    private String passwordHash;
+    public record ResetRequest(String phone, String email, String newPassword) {}
 
-    @Column(nullable = false, length = 20)
-    private String status;
+    public record AdminDto(String username, String status, String name, String email, String location) {}
 
-    public Long getId() { return id; }
-    public String getUsername() { return username; }
-    public void setUsername(String username) { this.username = username; }
-    public String getPasswordHash() { return passwordHash; }
-    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    private static final Pattern PHONE = Pattern.compile("[6-9][0-9]{9}");
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final int RESET_MAX_TRIES = 5;
+    private static final long RESET_WINDOW_MS = 15 * 60 * 1000L;
+
+    private final Map<String, Deque<Long>> resetTries = new ConcurrentHashMap<>();
+
+    private final AdminUserRepository users;
+    private final AuthService auth;
+
+    public AdminController(AdminUserRepository users, AuthService auth) {
+        this.users = users;
+        this.auth = auth;
+    }
+
+    private static String clean(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    private static AdminDto toDto(AdminUser u) {
+        return new AdminDto(u.getUsername(), u.getStatus(), u.getFullName(), u.getEmail(), u.getLocation());
+    }
+
+    private void checkPassword(String pw) {
+        if (pw.length() < 6 || pw.length() > 72) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password 6 to 72 characters irukkanum");
+        }
+    }
+
+    @PostMapping("/register")
+    public AdminDto register(@RequestBody RegisterRequest body) {
+        String name = clean(body.name());
+        String phone = clean(body.phone());
+        String email = clean(body.email()).toLowerCase();
+        String pw = body.password() == null ? "" : body.password();
+        String location = clean(body.location());
+        if (name.length() < 2 || name.length() > 80) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name 2 to 80 characters irukkanum");
+        }
+        if (!PHONE.matcher(phone).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sariyaana 10 digit phone number kudunga");
+        }
+        if (!EMAIL.matcher(email).matches() || email.length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sariyaana email kudunga");
+        }
+        if (location.isEmpty() || location.length() > 255) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Location kudunga");
+        }
+        checkPassword(pw);
+        if (users.findByUsername(phone).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Intha phone number already register aagirukku");
+        }
+        if (users.findByEmailIgnoreCase(email).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Intha email already use aagirukku");
+        }
+        AdminUser u = new AdminUser();
+        u.setUsername(phone);
+        u.setPasswordHash(auth.hash(pw));
+        u.setStatus("PENDING");
+        u.setFullName(name);
+        u.setEmail(email);
+        u.setLocation(location);
+        u.setLatitude(body.latitude());
+        u.setLongitude(body.longitude());
+        users.save(u);
+        return toDto(u);
+    }
+
+    @PostMapping("/reset-password")
+    public Map<String, String> resetPassword(@RequestBody ResetRequest body) {
+        String phone = clean(body.phone());
+        String email = clean(body.email()).toLowerCase();
+        String pw = body.newPassword() == null ? "" : body.newPassword();
+        throttleReset(phone);
+        checkPassword(pw);
+        AdminUser u = users.findByUsername(phone).orElse(null);
+        if (u == null || u.getEmail() == null || !u.getEmail().equalsIgnoreCase(email)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phone number illa email match aagala");
+        }
+        u.setPasswordHash(auth.hash(pw));
+        users.save(u);
+        resetTries.remove(phone);
+        return Map.of("message", "Password maathiyaachu");
+    }
+
+    private void throttleReset(String key) {
+        long now = System.currentTimeMillis();
+        Deque<Long> q = resetTries.computeIfAbsent(key, k -> new ArrayDeque<>());
+        synchronized (q) {
+            while (!q.isEmpty() && now - q.peekFirst() > RESET_WINDOW_MS) q.pollFirst();
+            if (q.size() >= RESET_MAX_TRIES) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Romba attempts. 15 nimisham kazhichu try pannunga");
+            }
+            q.addLast(now);
+        }
+    }
+
+    @PostMapping("/login")
+    public Map<String, String> login(@RequestHeader(value = "X-Admin-User", required = false) String user,
+                                     @RequestHeader(value = "X-Admin-Password", required = false) String pw) {
+        AuthService.Caller c = auth.require(user, pw);
+        return Map.of("username", c.username(), "role", c.main() ? "main" : "sub");
+    }
+
+    @GetMapping
+    public List<AdminDto> list(@RequestHeader(value = "X-Admin-User", required = false) String user,
+                               @RequestHeader(value = "X-Admin-Password", required = false) String pw) {
+        auth.requireMain(user, pw);
+        return users.findAll().stream().map(AdminController::toDto).toList();
+    }
+
+    @PostMapping("/{username}/approve")
+    public AdminDto approve(@RequestHeader(value = "X-Admin-User", required = false) String user,
+                            @RequestHeader(value = "X-Admin-Password", required = false) String pw,
+                            @PathVariable String username) {
+        auth.requireMain(user, pw);
+        AdminUser u = users.findByUsername(username.toLowerCase())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Intha admin illa"));
+        u.setStatus("APPROVED");
+        users.save(u);
+        return toDto(u);
+    }
+
+    @DeleteMapping("/{username}")
+    public void remove(@RequestHeader(value = "X-Admin-User", required = false) String user,
+                       @RequestHeader(value = "X-Admin-Password", required = false) String pw,
+                       @PathVariable String username) {
+        auth.requireMain(user, pw);
+        users.findByUsername(username.toLowerCase()).ifPresent(users::delete);
+    }
 }
