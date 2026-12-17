@@ -498,20 +498,56 @@
         return;
     }
 
+    // Profile icon (header-la) - ella admin options-um idhula varum
+    var menuBox = document.createElement("div");
+    menuBox.className = "ap-menu";
+    menuBox.style.cssText = "position:relative;display:flex;align-items:center;margin-right:20px;";
+    var menuToggle = document.createElement("button");
+    menuToggle.type = "button";
+    menuToggle.className = "ap-menu-toggle";
+    menuToggle.textContent = "\uD83D\uDC64";
+    menuToggle.title = isAdmin ? "Profile" : "Admin login";
+    menuToggle.setAttribute("aria-label", isAdmin ? "Profile menu" : "Admin login");
+    var menuBadge = document.createElement("span");
+    menuBadge.className = "ap-menu-badge";
+    menuBadge.hidden = true;
+    menuToggle.appendChild(menuBadge);
+    var menuPanel = document.createElement("div");
+    menuPanel.className = "ap-menu-panel";
+    menuPanel.hidden = true;
+    menuBox.appendChild(menuToggle);
+    menuBox.appendChild(menuPanel);
+    var hdr = document.querySelector(".header");
+    if (hdr) {
+        hdr.appendChild(menuBox);
+    } else {
+        menuBox.style.cssText = "position:fixed;top:12px;right:12px;z-index:9000;";
+        document.body.appendChild(menuBox);
+    }
+
+    function setBadge() {
+        var n = loadRaw().filter(function (r) { return r.status === "PENDING"; }).length + (menuBox._adminReq || 0);
+        menuBadge.textContent = n;
+        menuBadge.hidden = !(isAdmin && n > 0);
+    }
+
     if (!isAdmin) {
-        var lockBtn = document.createElement("button");
-        lockBtn.type = "button";
-        lockBtn.textContent = "🔒";
-        lockBtn.title = "Admin";
-        lockBtn.setAttribute("aria-label", "Admin login");
-        lockBtn.style.cssText =
-            "position:fixed;right:16px;bottom:16px;z-index:9999;width:42px;height:42px;" +
-            "border-radius:50%;border:none;background:#017926;color:#fff;font-size:18px;" +
-            "cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);opacity:.85;";
-        lockBtn.addEventListener("click", showLogin);
-        document.body.appendChild(lockBtn);
+        menuToggle.addEventListener("click", showLogin);
         return;
     }
+
+    menuToggle.addEventListener("click", function (e) {
+        e.stopPropagation();
+        menuPanel.hidden = !menuPanel.hidden;
+    });
+    document.addEventListener("click", function (e) {
+        if (!menuBox.contains(e.target)) menuPanel.hidden = true;
+    });
+
+    var who = document.createElement("div");
+    who.style.cssText = "font-size:13px;font-weight:700;color:#042820;padding:2px 4px 6px;border-bottom:1px solid #ddd;";
+    who.textContent = (role === "main" ? "Main Admin" : "Sub Admin") + (me ? " \u2022 " + me : "");
+    menuPanel.appendChild(who);
 
     function canEdit(record) {
         if (role === "main") return true;
@@ -875,13 +911,16 @@
     openBtn.type = "button";
     openBtn.className = "ap-open";
     openBtn.textContent = "➕ Add Place";
-    document.body.appendChild(openBtn);
+    openBtn.addEventListener("click", function () { menuPanel.hidden = true; });
+    menuPanel.appendChild(openBtn);
 
     var adminsBtn = null;
 
     function updateAdminCount(rows) {
         if (!adminsBtn) return;
         var n = rows.filter(function (r) { return r.status !== "APPROVED"; }).length;
+        menuBox._adminReq = n;
+        setBadge();
         adminsBtn.textContent = n ? "👥 Admins (" + n + ")" : "👥 Admins";
     }
 
@@ -950,8 +989,8 @@
         adminsBtn.type = "button";
         adminsBtn.className = "ap-admins-btn";
         adminsBtn.textContent = "Admins";
-        adminsBtn.addEventListener("click", openAdminsPanel);
-        document.body.appendChild(adminsBtn);
+        adminsBtn.addEventListener("click", function () { menuPanel.hidden = true; openAdminsPanel(); });
+        menuPanel.appendChild(adminsBtn);
         call("GET", "/api/admins").then(updateAdminCount).catch(function () { });
     }
 
@@ -981,15 +1020,15 @@
         });
     }
 
-    if (role === "main") {
+    {
         var pendBtn = document.createElement("button");
         pendBtn.type = "button";
         pendBtn.className = "ap-admins-btn";
-        pendBtn.style.bottom = "120px";
         var pendCount = loadRaw().filter(function (r) { return r.status === "PENDING"; }).length;
         pendBtn.textContent = "⏳ Pending (" + pendCount + ")";
-        pendBtn.addEventListener("click", openPendingPanel);
-        document.body.appendChild(pendBtn);
+        pendBtn.addEventListener("click", function () { menuPanel.hidden = true; openPendingPanel(); });
+        menuPanel.appendChild(pendBtn);
+        setBadge();
     }
 
     var logoutBtn = document.createElement("button");
@@ -1002,7 +1041,7 @@
         clearSession();
         location.replace(cleanUrl());
     });
-    document.body.appendChild(logoutBtn);
+    menuPanel.appendChild(logoutBtn);
 
     var overlay = document.createElement("div");
     overlay.className = "ap-overlay";
