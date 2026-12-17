@@ -517,8 +517,13 @@
     menuPanel.hidden = true;
     menuBox.appendChild(menuToggle);
     menuBox.appendChild(menuPanel);
+    var searchSec = document.querySelector(".header .search");
     var hdr = document.querySelector(".header");
-    if (hdr) {
+    if (searchSec) {
+        // search bar position maaraadhu: icon-a search-oda right side-la absolute-a vekkirom
+        menuBox.style.cssText = "position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);display:flex;align-items:center;";
+        searchSec.appendChild(menuBox);
+    } else if (hdr) {
         hdr.appendChild(menuBox);
     } else {
         menuBox.style.cssText = "position:fixed;top:12px;right:12px;z-index:9000;";
@@ -950,8 +955,26 @@
                 rows.forEach(function (row) {
                     var line = document.createElement("div");
                     line.className = "ap-admin-row";
-                    var name = document.createElement("span");
-                    name.textContent = row.username + (row.status === "APPROVED" ? " ✅" : " ⏳ waiting");
+                    var name = document.createElement("div");
+                    name.style.cssText = "text-align:left;line-height:1.5;";
+                    var uname = document.createElement("a");
+                    uname.href = "#";
+                    uname.style.cssText = "font-weight:700;color:#1a73e8;text-decoration:underline;cursor:pointer;";
+                    uname.textContent = row.username + (row.status === "APPROVED" ? " ✅" : " ⏳ waiting");
+                    var info = document.createElement("div");
+                    info.hidden = true;
+                    info.style.cssText = "margin-top:4px;padding:6px 8px;background:#f1f3f4;border-radius:6px;font-size:13px;";
+                    info.innerHTML =
+                        "<strong>Name:</strong> " + escapeHtml(row.name || "-") +
+                        "<br><strong>Phone:</strong> " + escapeHtml(row.username) +
+                        "<br><strong>Email:</strong> " + escapeHtml(row.email || "-") +
+                        "<br><strong>Location:</strong> " + escapeHtml(row.location || "-");
+                    uname.addEventListener("click", function (e) {
+                        e.preventDefault();
+                        info.hidden = !info.hidden;
+                    });
+                    name.appendChild(uname);
+                    name.appendChild(info);
                     line.appendChild(name);
                     var buttons = document.createElement("div");
                     if (row.status !== "APPROVED") {
