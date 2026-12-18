@@ -1,24 +1,35 @@
 package com.pollachi.api;
 
-import org.springframework.beans.factory.ObjectProvider;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-
+/**
+ * Email OTP: 6 digit code, 10 minutes valid, 5 wrong tries max, in-memory (server restart aana pazhaya code poidum).
+ * Email Brevo-oda HTTPS API vazhiya anuppum (Render free plan SMTP port-a block pannum, adhaan SMTP use pannala).
+ */
 @Service
 public class EmailOtpService {
+
+    private static final Logger log = LoggerFactory.getLogger(EmailOtpService.class);
 
     private static final long VALID_MS = 10 * 60 * 1000L;
     private static final long RESEND_GAP_MS = 60 * 1000L;
@@ -33,19 +44,23 @@ public class EmailOtpService {
     private final Map<String, Deque<Long>> sends = new ConcurrentHashMap<>();
     private final Deque<Long> daily = new ArrayDeque<>();
     private final SecureRandom random = new SecureRandom();
+    private final ObjectMapper json = new ObjectMapper();
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
-    private final ObjectProvider<JavaMailSender> mailSender;
-    private final String from;
+    private final String apiKey;
+    private final String fromEmail;
+    private final String fromName;
 
-    public EmailOtpService(ObjectProvider<JavaMailSender> mailSender,
-                           @Value("${spring.mail.username:}") String from) {
-        this.mailSender = mailSender;
-        this.from = from == null ? "" : from.trim();
+    public EmailOtpService(@Value("${brevo.api-key:}") String apiKey,
+                           @Value("${mail.from:}") String fromEmail,
+                           @Value("${mail.from-name:Explore Pollachi}") String fromName) {
+        this.apiKey = apiKey == null ? "" : apiKey.trim();
+        this.fromEmail = fromEmail == null ? "" : fromEmail.trim();
+        this.fromName = fromName;
     }
 
     public void send(String email) {
-        JavaMailSender sender = mailSender.getIfAvailable();
-        if (sender == null || from.isEmpty()) {
+        if (apiKey.isEmpty() || fromEmail.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Email service innum set aagala");
         }
         long now = System.currentTimeMillis();
@@ -68,20 +83,37 @@ public class EmailOtpService {
             q.addLast(now);
         }
         String code = String.format("%06d", random.nextInt(1_000_000));
-        SimpleMailMessage m = new SimpleMailMessage();
-        m.setFrom(from);
-        m.setTo(email);
-        m.setSubject("Explore Pollachi - verification code");
-        m.setText("Your Explore Pollachi verification code is " + code
-                + "\n\nIt is valid for 10 minutes. If you did not request this, ignore this email.");
         try {
-            sender.send(m);
+            String body = json.writeValueAsString(Map.of(
+                    "sender", Map.of("name", fromName, "email", fromEmail),
+                    "to", List.of(Map.of("email", email)),
+                    "subject", "Explore Pollachi - verification code",
+                    "textContent", "Your Explore Pollachi verification code is " + code
+                            + "\n\nIt is valid for 10 minutes. If you did not request this, ignore this email."
+            ));
+            HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("api-key", apiKey)
+                    .header("accept", "application/json")
+                    .header("content-type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                    .build();
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() / 100 != 2) {
+                // Render logs-la reason theriyum (api key / sender verify aagala nu)
+                log.error("Brevo email failed: HTTP {} {}", res.statusCode(), res.body());
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Email anuppa mudiyala. Konjam neram kazhichu try pannunga");
+            }
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (Exception ex) {
+            log.error("Brevo email error", ex);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Email anuppa mudiyala. Konjam neram kazhichu try pannunga");
         }
         codes.put(email, new Entry(code, now + VALID_MS, 0));
     }
 
+    /** Sariyaa irundha code-a use panni delete pannidum (oru dhadavai mattum). */
     public void verifyAndConsume(String email, String given) {
         String g = given == null ? "" : given.trim();
         Entry e = codes.get(email);
