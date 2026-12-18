@@ -438,7 +438,7 @@
     max-height: 70vh;
     overflow-y: auto;
 }
-/* ---------- Admin menu (header, search bar pakkathula) ---------- */
+
 .ap-menu {
     position: relative;
     margin: 0 20px 0 12px;
@@ -530,5 +530,9 @@
 @media (max-width: 900px) {
     .header .menubtn {
         order: 2;
+    }
+    .ap-menu-toggle{
+        width: 22px;
+        height: 22px;
     }
 }
