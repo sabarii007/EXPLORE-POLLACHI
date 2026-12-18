@@ -1,8 +1,7 @@
 (function () {
     var firstCard = document.querySelector(".filter-card, .item");
     var dbGrid = document.querySelector("[data-db-grid]");
-    if (typeof places === "undefined") return;
-    var hasGrid = !!(firstCard || dbGrid);
+    if ((!firstCard && !dbGrid) || typeof places === "undefined") return;
 
     var STORE_KEY = "customPlaces";
     var PROD_API = "https://explore-pollachi.onrender.com";
@@ -14,7 +13,7 @@
     // Card layout: "filter-card" (card-text/card-option/card-button) illa "item" (item-text/category/buttons)
     var cardType = firstCard
         ? (firstCard.classList.contains("item") ? "item" : "filter-card")
-        : (dbGrid ? (dbGrid.getAttribute("data-card-type") || "item") : "item");
+        : (dbGrid.getAttribute("data-card-type") || "item");
     var grid = firstCard ? firstCard.parentElement : dbGrid;
     var cardClass = firstCard ? firstCard.className : cardType;
     var textEl = firstCard && firstCard.querySelector(".card-text");
@@ -563,6 +562,16 @@
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.json();
         }).then(function (list) {
+            // Backend image-a "/api/places/.../img/..." nu relative URL-aa anuppum, adhai full URL-aa maathurom
+            list.forEach(function (r) {
+                if (!r.data) return;
+                if (typeof r.data.image === "string" && r.data.image.indexOf("/api/") === 0) r.data.image = API_URL + r.data.image;
+                if (Array.isArray(r.data.subImages)) {
+                    r.data.subImages = r.data.subImages.map(function (x) {
+                        return typeof x === "string" && x.indexOf("/api/") === 0 ? API_URL + x : x;
+                    });
+                }
+            });
             var old = JSON.stringify(loadRaw());
             if (JSON.stringify(list) === old || JSON.stringify(slimList(list)) === old) return;
             try { localStorage.removeItem(STORE_KEY + "Backup"); } catch (e) { }
@@ -643,16 +652,16 @@
 
     Object.keys(places).forEach(function (key) {
         var p = places[key];
-        if (!grid || p.page !== page) return;
+        if (p.page !== page) return;
         if (document.querySelector('.details-btn[data-place="' + key + '"]')) return;
         grid.insertAdjacentHTML("beforeend", cardHtml(key, p));
     });
 
-    if (grid && grid.querySelector(".details-btn")) {
+    if (grid.querySelector(".details-btn")) {
         grid.querySelectorAll(".db-loading").forEach(function (el) { el.remove(); });
     }
 
-    (grid ? grid.querySelectorAll(".ap-img") : []).forEach(function (img) {
+    grid.querySelectorAll(".ap-img").forEach(function (img) {
         if (img.complete && img.naturalWidth === 0) {
             img.insertAdjacentHTML("afterend", placeholderHtml(img.alt));
             img.remove();
@@ -1091,7 +1100,7 @@
     openBtn.className = "ap-open";
     openBtn.textContent = "➕ Add Place";
     openBtn.addEventListener("click", function () { menuPanel.hidden = true; });
-    if (hasGrid) menuPanel.appendChild(openBtn);
+    menuPanel.appendChild(openBtn);
 
     var adminsBtn = null;
 
