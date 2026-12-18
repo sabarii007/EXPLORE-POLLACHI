@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -28,10 +29,15 @@ public class PlaceController {
     private final ObjectMapper mapper;
     private final AuthService auth;
 
-    public PlaceController(PlaceRepository repo, ObjectMapper mapper, AuthService auth) {
+    // Image URL-oda munnadi varum backend address (https://...onrender.com). Idhunaala pazhaya frontend-um image-a kaattum.
+    private final String publicUrl;
+
+    public PlaceController(PlaceRepository repo, ObjectMapper mapper, AuthService auth,
+                           @Value("${app.public-url:}") String publicUrl) {
         this.repo = repo;
         this.mapper = mapper;
         this.auth = auth;
+        this.publicUrl = publicUrl == null ? "" : publicUrl.trim().replaceAll("/+$", "");
     }
 
     @GetMapping
@@ -130,8 +136,8 @@ public class PlaceController {
                 .body(bytes);
     }
 
-    private static String imgUrl(String key, String slot, String src) {
-        return "/api/places/" + key + "/img/" + slot + "?v=" + Integer.toHexString(src.hashCode());
+    private String imgUrl(String key, String slot, String src) {
+        return publicUrl + "/api/places/" + key + "/img/" + slot + "?v=" + Integer.toHexString(src.hashCode());
     }
 
     /** List-ku: published places-oda base64 images-a URL-aa maathum. Pending places (admin mattum) munnadi maadhiriye. */
