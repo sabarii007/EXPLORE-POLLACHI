@@ -257,43 +257,86 @@
         });
 
         var gpsBtn = regForm.querySelector(".ap-gps");
+        // Best (romba accurate) position-a edukka 12 second varai wait pannum
+        function getBestPosition(done, fail) {
+            var best = null, lastErr = null, finished = false, watchId = null;
+            function finish() {
+                if (finished) return;
+                finished = true;
+                if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+                if (best) done(best); else fail(lastErr || { code: 2 });
+            }
+            watchId = navigator.geolocation.watchPosition(function (p) {
+                if (!best || p.coords.accuracy < best.coords.accuracy) best = p;
+                if (p.coords.accuracy <= 50) finish();
+            }, function (err) {
+                lastErr = err;
+                if (err.code === 1) finish();
+            }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+            setTimeout(finish, 12000);
+        }
+
+        function resetGps() {
+            gpsBtn.hidden = false;
+            gpsBtn.disabled = false;
+            gpsBtn.textContent = "📍 GPS";
+        }
+
         gpsBtn.addEventListener("click", function () {
             regMsg.hidden = true;
+            regMsg.classList.remove("ap-okmsg");
             if (!navigator.geolocation) {
                 showMsg(regMsg, "Intha browser-la GPS support illa. Location-a type pannunga.");
                 return;
             }
             gpsBtn.disabled = true;
             gpsBtn.textContent = "Locating...";
-            navigator.geolocation.getCurrentPosition(function (pos) {
+            getBestPosition(function (pos) {
                 coords.lat = pos.coords.latitude;
                 coords.lng = pos.coords.longitude;
+                var acc = Math.round(pos.coords.accuracy);
                 var fallback = coords.lat.toFixed(5) + ", " + coords.lng.toFixed(5);
-                fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=" + coords.lat + "&lon=" + coords.lng)
+                fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=en&lat=" + coords.lat + "&lon=" + coords.lng)
                     .then(function (r) { return r.json(); })
                     .then(function (j) {
                         var a = j.address || {};
-                        var parts = [a.suburb || a.neighbourhood || a.village || a.hamlet, a.city || a.town || a.county, a.state].filter(Boolean);
+                        var parts = [
+                            a.road,
+                            a.suburb || a.neighbourhood || a.city_district || a.village || a.hamlet,
+                            a.city || a.town || a.municipality || a.county || a.state_district,
+                            a.state,
+                            a.postcode
+                        ].filter(Boolean);
                         regForm.elements.location.value = parts.length ? parts.join(", ") : fallback;
                     })
                     .catch(function () { regForm.elements.location.value = fallback; })
                     .then(function () {
-                        gpsBtn.disabled = false;
-                        gpsBtn.textContent = "📍 GPS";
+                        gpsBtn.hidden = true;   // location eduthaachu, GPS button maraiyum
+                        if (acc > 1000) {
+                            showMsg(regMsg, "Location accuracy kammi (about " + acc + " m). Phone-la GPS on pannitu try pannunga, illa location-a correct panni type pannunga.");
+                        }
                     });
             }, function (err) {
-                gpsBtn.disabled = false;
-                gpsBtn.textContent = "📍 GPS";
+                resetGps();
                 showMsg(regMsg, err.code === 1 ? "Location permission kudukkala. Browser settings-la allow pannunga illa type pannunga." : "Location edukka mudiyala. Type pannunga.");
-            }, { enableHighAccuracy: true, timeout: 15000 });
+            });
         });
 
         regForm.elements.location.addEventListener("input", function () {
             coords.lat = null;
             coords.lng = null;
+            resetGps();   // type panni maathina GPS button thirumba varum
         });
 
         var otpBtn = regForm.querySelector(".ap-send-otp");
+        var otpTimer = null;
+        function resetOtpBtn() {
+            if (otpTimer) { clearInterval(otpTimer); otpTimer = null; }
+            otpBtn.disabled = false;
+            otpBtn.textContent = "Send OTP";
+        }
+        // email maathina thirumba Send OTP varum
+        regForm.elements.email.addEventListener("input", resetOtpBtn);
         otpBtn.addEventListener("click", function () {
             var email = regForm.elements.email.value.trim().toLowerCase();
             regMsg.hidden = true;
@@ -303,23 +346,26 @@
                 return;
             }
             otpBtn.disabled = true;
+            otpBtn.textContent = "Sending...";
             serverSendOtp(email).then(function () {
                 showMsg(regMsg, "OTP anuppiyachu. Email-a paarunga (Spam folder-um check pannunga).", true);
                 var left = 60;
-                otpBtn.textContent = "Resend (" + left + ")";
-                var t = setInterval(function () {
+                otpBtn.textContent = "✅ Sent (" + left + ")";
+                if (otpTimer) clearInterval(otpTimer);
+                otpTimer = setInterval(function () {
                     left -= 1;
                     if (left <= 0) {
-                        clearInterval(t);
+                        clearInterval(otpTimer);
+                        otpTimer = null;
                         otpBtn.disabled = false;
-                        otpBtn.textContent = "Resend OTP";
+                        otpBtn.textContent = "Resend";
                     } else {
-                        otpBtn.textContent = "Resend (" + left + ")";
+                        otpBtn.textContent = "✅ Sent (" + left + ")";
                     }
                 }, 1000);
             }).catch(function (err) {
                 showMsg(regMsg, friendlyError(err));
-                otpBtn.disabled = false;
+                resetOtpBtn();
             });
         });
 
@@ -346,6 +392,8 @@
             }).then(function () {
                 showMsg(regMsg, "✅ Request submitted successfully. You can log in once the main administrator grants you permission.", true);
                 regForm.reset();
+                resetGps();
+                resetOtpBtn();
             }).catch(function (err) {
                 showMsg(regMsg, friendlyError(err));
             }).then(function () {
@@ -568,7 +616,7 @@
             searchSec.appendChild(menuBox);
         } else if (hdr) {
             // phone: .search hide aagum, so icon-a header-la direct-a vekkirom
-            menuBox.style.cssText = "position:relative;display:flex;align-items:center;order:1;margin-left:auto;margin-right:10px;";
+            menuBox.style.cssText = "position:relative;display:flex;align-items:center;order:1;margin-left:auto;margin-right:0;";
             hdr.appendChild(menuBox);
         } else {
             menuBox.style.cssText = "position:fixed;top:12px;right:12px;z-index:9000;";
