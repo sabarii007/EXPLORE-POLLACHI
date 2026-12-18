@@ -105,6 +105,14 @@
         }).then(readError);
     }
 
+    function serverSendOtp(email) {
+        return fetch(API_URL + "/api/admins/send-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email })
+        }).then(readError);
+    }
+
     function serverReset(phone, email, newPassword) {
         return fetch(API_URL + "/api/admins/reset-password", {
             method: "POST",
@@ -136,7 +144,9 @@
             '<label>Location<span class="ap-pw"><input name="location" maxlength="255" placeholder="Area, city" required>' +
             '<button type="button" class="ap-gps" title="Use my location">📍 GPS</button></span></label>' +
             '<label>Phone number (username)<input name="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="username" placeholder="9876543210" required></label>' +
-            '<label>Email<input name="email" type="email" autocomplete="email" required></label>' +
+            '<label>Email<span class="ap-pw"><input name="email" type="email" autocomplete="email" required>' +
+            '<button type="button" class="ap-gps ap-send-otp">Send OTP</button></span></label>' +
+            '<label>Email OTP<input name="otp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="6 digit code" required></label>' +
             pwField("pw", "Password", "new-password") +
             pwField("pw2", "Password again", "new-password") +
             '<p class="ap-reg-msg ap-error" hidden></p>' +
@@ -283,6 +293,36 @@
             coords.lng = null;
         });
 
+        var otpBtn = regForm.querySelector(".ap-send-otp");
+        otpBtn.addEventListener("click", function () {
+            var email = regForm.elements.email.value.trim().toLowerCase();
+            regMsg.hidden = true;
+            regMsg.classList.remove("ap-okmsg");
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+                showMsg(regMsg, "Mudhalla sariyaana email kudunga.");
+                return;
+            }
+            otpBtn.disabled = true;
+            serverSendOtp(email).then(function () {
+                showMsg(regMsg, "OTP anuppiyachu. Email-a paarunga (Spam folder-um check pannunga).", true);
+                var left = 60;
+                otpBtn.textContent = "Resend (" + left + ")";
+                var t = setInterval(function () {
+                    left -= 1;
+                    if (left <= 0) {
+                        clearInterval(t);
+                        otpBtn.disabled = false;
+                        otpBtn.textContent = "Resend OTP";
+                    } else {
+                        otpBtn.textContent = "Resend (" + left + ")";
+                    }
+                }, 1000);
+            }).catch(function (err) {
+                showMsg(regMsg, friendlyError(err));
+                otpBtn.disabled = false;
+            });
+        });
+
         regForm.addEventListener("submit", function (e) {
             e.preventDefault();
             var btn = regForm.querySelector(".ap-submit");
@@ -301,7 +341,8 @@
                 password: f.pw.value,
                 location: f.location.value.trim(),
                 latitude: coords.lat,
-                longitude: coords.lng
+                longitude: coords.lng,
+                otp: f.otp.value.trim()
             }).then(function () {
                 showMsg(regMsg, "✅ Request submitted successfully. You can log in once the main administrator grants you permission.", true);
                 regForm.reset();
@@ -519,16 +560,24 @@
     menuBox.appendChild(menuPanel);
     var searchSec = document.querySelector(".header .search");
     var hdr = document.querySelector(".header");
-    if (searchSec) {
-        // search bar position maaraadhu: icon-a search-oda right side-la absolute-a vekkirom
-        menuBox.style.cssText = "position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);display:flex;align-items:center;";
-        searchSec.appendChild(menuBox);
-    } else if (hdr) {
-        hdr.appendChild(menuBox);
-    } else {
-        menuBox.style.cssText = "position:fixed;top:12px;right:12px;z-index:9000;";
-        document.body.appendChild(menuBox);
+    var mobileMq = window.matchMedia("(max-width: 900px)");
+    function placeMenu() {
+        if (searchSec && hdr && !mobileMq.matches) {
+            // desktop: search bar position maaraadhu, icon search-oda right-la
+            menuBox.style.cssText = "position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);display:flex;align-items:center;";
+            searchSec.appendChild(menuBox);
+        } else if (hdr) {
+            // phone: .search hide aagum, so icon-a header-la direct-a vekkirom
+            menuBox.style.cssText = "position:relative;display:flex;align-items:center;order:1;margin-left:auto;margin-right:10px;";
+            hdr.appendChild(menuBox);
+        } else {
+            menuBox.style.cssText = "position:fixed;top:12px;right:12px;z-index:9000;";
+            document.body.appendChild(menuBox);
+        }
     }
+    placeMenu();
+    if (mobileMq.addEventListener) mobileMq.addEventListener("change", placeMenu);
+    else if (mobileMq.addListener) mobileMq.addListener(placeMenu);
 
     function setBadge() {
         var n = loadRaw().filter(function (r) { return r.status === "PENDING"; }).length + (menuBox._adminReq || 0);

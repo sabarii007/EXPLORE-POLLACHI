@@ -16,7 +16,9 @@ import java.util.regex.Pattern;
 public class AdminController {
 
     public record RegisterRequest(String name, String phone, String email, String password,
-                                  String location, Double latitude, Double longitude) {}
+                                  String location, Double latitude, Double longitude, String otp) {}
+
+    public record OtpRequest(String email) {}
 
     public record ResetRequest(String phone, String email, String newPassword) {}
 
@@ -31,10 +33,12 @@ public class AdminController {
 
     private final AdminUserRepository users;
     private final AuthService auth;
+    private final EmailOtpService otp;
 
-    public AdminController(AdminUserRepository users, AuthService auth) {
+    public AdminController(AdminUserRepository users, AuthService auth, EmailOtpService otp) {
         this.users = users;
         this.auth = auth;
+        this.otp = otp;
     }
 
     private static String clean(String s) {
@@ -49,6 +53,19 @@ public class AdminController {
         if (pw.length() < 6 || pw.length() > 72) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password 6 to 72 characters irukkanum");
         }
+    }
+
+    @PostMapping("/send-otp")
+    public Map<String, String> sendOtp(@RequestBody OtpRequest body) {
+        String email = clean(body.email()).toLowerCase();
+        if (!EMAIL.matcher(email).matches() || email.length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sariyaana email kudunga");
+        }
+        if (users.findByEmailIgnoreCase(email).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Intha email already use aagirukku");
+        }
+        otp.send(email);
+        return Map.of("message", "OTP anuppiyachu");
     }
 
     @PostMapping("/register")
@@ -77,6 +94,7 @@ public class AdminController {
         if (users.findByEmailIgnoreCase(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Intha email already use aagirukku");
         }
+        otp.verifyAndConsume(email, body.otp());
         AdminUser u = new AdminUser();
         u.setUsername(phone);
         u.setPasswordHash(auth.hash(pw));
