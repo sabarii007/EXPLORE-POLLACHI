@@ -32,6 +32,14 @@
         catch (e) { return ""; }
     }
 
+    // Render free server thoongi irundha ezhuppa light ping (login-ku munnadiye)
+    function wakeServer() {
+        if (!API_URL) return;
+        try { fetch(API_URL + "/api/health", { mode: "no-cors", cache: "no-store" }).catch(function () { }); }
+        catch (e) { }
+    }
+    wakeServer();
+
     function adminActive() {
         if (API_URL) return !!(sess(ROLE_KEY) && sess(PW_KEY));
         try { return Number(localStorage.getItem(SESSION_KEY)) > Date.now(); }
@@ -140,6 +148,7 @@
     }
 
     function showLogin() {
+        wakeServer();
         var box = document.createElement("div");
         box.className = "ap-overlay ap-show";
         var userField = API_URL
@@ -207,7 +216,14 @@
             var pw = loginForm.elements.pw.value;
             var user = loginForm.elements.user ? loginForm.elements.user.value.trim().toLowerCase() : "";
             error.hidden = true;
+            error.classList.remove("ap-okmsg");
             btn.disabled = true;
+            btn.textContent = "Logging in...";
+            var waitTimer = setTimeout(function () {
+                error.textContent = "⏳ Server ezhundhirikkudhu, 30-60 second aagalaam. Konjam wait pannunga...";
+                error.classList.add("ap-okmsg");
+                error.hidden = false;
+            }, 4000);
             var attempt = API_URL
                 ? serverLogin(user, pw)
                 : sha256Hex(pw).then(function (hex) {
@@ -215,8 +231,12 @@
                     try { localStorage.setItem(SESSION_KEY, String(Date.now() + SESSION_MS)); } catch (err) { }
                 });
             attempt.then(function () {
+                clearTimeout(waitTimer);
                 location.replace(cleanUrl());
             }).catch(function (err) {
+                clearTimeout(waitTimer);
+                error.classList.remove("ap-okmsg");
+                btn.textContent = "Login";
                 fails++;
                 loginForm.reset();
                 if (err.message === "nosubtle") {
