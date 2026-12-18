@@ -1,7 +1,8 @@
 (function () {
     var firstCard = document.querySelector(".filter-card, .item");
     var dbGrid = document.querySelector("[data-db-grid]");
-    if ((!firstCard && !dbGrid) || typeof places === "undefined") return;
+    if (typeof places === "undefined") return;
+    var hasGrid = !!(firstCard || dbGrid);
 
     var STORE_KEY = "customPlaces";
     var PROD_API = "https://explore-pollachi.onrender.com";
@@ -13,7 +14,7 @@
     // Card layout: "filter-card" (card-text/card-option/card-button) illa "item" (item-text/category/buttons)
     var cardType = firstCard
         ? (firstCard.classList.contains("item") ? "item" : "filter-card")
-        : (dbGrid.getAttribute("data-card-type") || "item");
+        : (dbGrid ? (dbGrid.getAttribute("data-card-type") || "item") : "item");
     var grid = firstCard ? firstCard.parentElement : dbGrid;
     var cardClass = firstCard ? firstCard.className : cardType;
     var textEl = firstCard && firstCard.querySelector(".card-text");
@@ -642,16 +643,16 @@
 
     Object.keys(places).forEach(function (key) {
         var p = places[key];
-        if (p.page !== page) return;
+        if (!grid || p.page !== page) return;
         if (document.querySelector('.details-btn[data-place="' + key + '"]')) return;
         grid.insertAdjacentHTML("beforeend", cardHtml(key, p));
     });
 
-    if (grid.querySelector(".details-btn")) {
+    if (grid && grid.querySelector(".details-btn")) {
         grid.querySelectorAll(".db-loading").forEach(function (el) { el.remove(); });
     }
 
-    grid.querySelectorAll(".ap-img").forEach(function (img) {
+    (grid ? grid.querySelectorAll(".ap-img") : []).forEach(function (img) {
         if (img.complete && img.naturalWidth === 0) {
             img.insertAdjacentHTML("afterend", placeholderHtml(img.alt));
             img.remove();
@@ -1090,7 +1091,7 @@
     openBtn.className = "ap-open";
     openBtn.textContent = "➕ Add Place";
     openBtn.addEventListener("click", function () { menuPanel.hidden = true; });
-    menuPanel.appendChild(openBtn);
+    if (hasGrid) menuPanel.appendChild(openBtn);
 
     var adminsBtn = null;
 
