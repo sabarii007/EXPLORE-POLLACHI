@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sabarii007.github.io/EXPLORE-POLLACHI/sitemap.xml
