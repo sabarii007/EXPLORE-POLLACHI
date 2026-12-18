@@ -10,7 +10,8 @@
     var USER_KEY = "apAdminUser";
     var ROLE_KEY = "apAdminRole";
     var page = location.pathname.split("/").pop() || "index.html";
-        var cardType = firstCard
+    // Card layout: "filter-card" (card-text/card-option/card-button) illa "item" (item-text/category/buttons)
+    var cardType = firstCard
         ? (firstCard.classList.contains("item") ? "item" : "filter-card")
         : (dbGrid.getAttribute("data-card-type") || "item");
     var grid = firstCard ? firstCard.parentElement : dbGrid;
@@ -112,11 +113,19 @@
         }).then(readError);
     }
 
-    function serverReset(phone, email, newPassword) {
+    function serverSendResetOtp(phone, email) {
+        return fetch(API_URL + "/api/admins/send-reset-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phone: phone, email: email })
+        }).then(readError);
+    }
+
+    function serverReset(phone, email, newPassword, otp) {
         return fetch(API_URL + "/api/admins/reset-password", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ phone: phone, email: email, newPassword: newPassword })
+            body: JSON.stringify({ phone: phone, email: email, newPassword: newPassword, otp: otp })
         }).then(readError);
     }
 
@@ -154,7 +163,9 @@
             "</form>" +
             '<form class="ap-forgot-form" hidden>' +
             '<label>Phone number<input name="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="username" required></label>' +
-            '<label>Registered email<input name="email" type="email" autocomplete="email" required></label>' +
+            '<label>Registered email<span class="ap-pw"><input name="email" type="email" autocomplete="email" required>' +
+            '<button type="button" class="ap-gps ap-send-otp">Send OTP</button></span></label>' +
+            '<label>Email OTP<input name="otp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="6 digit code" required></label>' +
             pwField("pw", "New password", "new-password") +
             pwField("pw2", "New password again", "new-password") +
             '<p class="ap-forgot-msg ap-error" hidden></p>' +
@@ -240,7 +251,7 @@
             links.hidden = name !== "login";
             regForm.hidden = name !== "register";
             forgotForm.hidden = name !== "forgot";
-            title.textContent = name === "register" ? "📝 Admin Sign up" : name === "forgot" ? "🔑 Reset password" : "🔒 Admin Login";
+            title.textContent = name === "register" ? "📝 Sub Admin Sign up" : name === "forgot" ? "🔑 Reset password" : "🔒 Admin Login";
         }
 
         function showMsg(el, text, ok) {
@@ -256,7 +267,7 @@
         });
 
         var gpsBtn = regForm.querySelector(".ap-gps");
-        
+        // Best (romba accurate) position-a edukka 12 second varai wait pannum
         function getBestPosition(done, fail) {
             var best = null, lastErr = null, finished = false, watchId = null;
             function finish() {
@@ -285,7 +296,7 @@
             regMsg.hidden = true;
             regMsg.classList.remove("ap-okmsg");
             if (!navigator.geolocation) {
-                showMsg(regMsg, "GPS is not supported in this browser. Please enter your location manually.");
+                showMsg(regMsg, "Intha browser-la GPS support illa. Location-a type pannunga.");
                 return;
             }
             gpsBtn.disabled = true;
@@ -310,21 +321,21 @@
                     })
                     .catch(function () { regForm.elements.location.value = fallback; })
                     .then(function () {
-                        gpsBtn.hidden = true;   
+                        gpsBtn.hidden = true;   // location eduthaachu, GPS button maraiyum
                         if (acc > 1000) {
-                            showMsg(regMsg, "Location accuracy is low (approximately  " + acc + " m).Please turn on GPS on your phone and try again, or enter your location manually.");
+                            showMsg(regMsg, "Location accuracy kammi (about " + acc + " m). Phone-la GPS on pannitu try pannunga, illa location-a correct panni type pannunga.");
                         }
                     });
             }, function (err) {
                 resetGps();
-                showMsg(regMsg, err.code === 1 ? "Location permission denied. Please allow location access in your browser settings or enter your location manually." : "Unable to retrieve your location. Please enter it manually.");
+                showMsg(regMsg, err.code === 1 ? "Location permission kudukkala. Browser settings-la allow pannunga illa type pannunga." : "Location edukka mudiyala. Type pannunga.");
             });
         });
 
         regForm.elements.location.addEventListener("input", function () {
             coords.lat = null;
             coords.lng = null;
-            resetGps();   
+            resetGps();   // type panni maathina GPS button thirumba varum
         });
 
         var otpBtn = regForm.querySelector(".ap-send-otp");
@@ -334,20 +345,20 @@
             otpBtn.disabled = false;
             otpBtn.textContent = "Send OTP";
         }
-       
+        // email maathina thirumba Send OTP varum
         regForm.elements.email.addEventListener("input", resetOtpBtn);
         otpBtn.addEventListener("click", function () {
             var email = regForm.elements.email.value.trim().toLowerCase();
             regMsg.hidden = true;
             regMsg.classList.remove("ap-okmsg");
             if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-                showMsg(regMsg, "Please enter a valid email address first.");
+                showMsg(regMsg, "Mudhalla sariyaana email kudunga.");
                 return;
             }
             otpBtn.disabled = true;
             otpBtn.textContent = "Sending...";
             serverSendOtp(email).then(function () {
-                showMsg(regMsg, "OTP sent successfully. Please check your email (including the Spam folder).", true);
+                showMsg(regMsg, "OTP anuppiyachu. Email-a paarunga (Spam folder-um check pannunga).", true);
                 var left = 60;
                 otpBtn.textContent = "✅ Sent (" + left + ")";
                 if (otpTimer) clearInterval(otpTimer);
@@ -375,7 +386,7 @@
             regMsg.hidden = true;
             regMsg.classList.remove("ap-okmsg");
             if (f.pw.value !== f.pw2.value) {
-                showMsg(regMsg, "The passwords do not match.");
+                showMsg(regMsg, "Rendu password-um match aagala.");
                 return;
             }
             btn.disabled = true;
@@ -400,6 +411,52 @@
             });
         });
 
+        var fOtpBtn = forgotForm.querySelector(".ap-send-otp");
+        var fOtpTimer = null;
+        function resetForgotOtpBtn() {
+            if (fOtpTimer) { clearInterval(fOtpTimer); fOtpTimer = null; }
+            fOtpBtn.disabled = false;
+            fOtpBtn.textContent = "Send OTP";
+        }
+        forgotForm.elements.email.addEventListener("input", resetForgotOtpBtn);
+        forgotForm.elements.phone.addEventListener("input", resetForgotOtpBtn);
+        fOtpBtn.addEventListener("click", function () {
+            var phone = forgotForm.elements.phone.value.trim();
+            var email = forgotForm.elements.email.value.trim().toLowerCase();
+            forgotMsg.hidden = true;
+            forgotMsg.classList.remove("ap-okmsg");
+            if (!/^[6-9][0-9]{9}$/.test(phone)) {
+                showMsg(forgotMsg, "Mudhalla sariyaana 10 digit phone number kudunga.");
+                return;
+            }
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+                showMsg(forgotMsg, "Mudhalla sariyaana email kudunga.");
+                return;
+            }
+            fOtpBtn.disabled = true;
+            fOtpBtn.textContent = "Sending...";
+            serverSendResetOtp(phone, email).then(function () {
+                showMsg(forgotMsg, "Phone matrum email sariyaa irundha OTP anuppiyirukkom. Email-a paarunga (Spam folder-um check pannunga).", true);
+                var left = 60;
+                fOtpBtn.textContent = "✅ Sent (" + left + ")";
+                if (fOtpTimer) clearInterval(fOtpTimer);
+                fOtpTimer = setInterval(function () {
+                    left -= 1;
+                    if (left <= 0) {
+                        clearInterval(fOtpTimer);
+                        fOtpTimer = null;
+                        fOtpBtn.disabled = false;
+                        fOtpBtn.textContent = "Resend";
+                    } else {
+                        fOtpBtn.textContent = "✅ Sent (" + left + ")";
+                    }
+                }, 1000);
+            }).catch(function (err) {
+                showMsg(forgotMsg, friendlyError(err));
+                resetForgotOtpBtn();
+            });
+        });
+
         forgotForm.addEventListener("submit", function (e) {
             e.preventDefault();
             var btn = forgotForm.querySelector(".ap-submit");
@@ -407,12 +464,12 @@
             forgotMsg.hidden = true;
             forgotMsg.classList.remove("ap-okmsg");
             if (f.pw.value !== f.pw2.value) {
-                showMsg(forgotMsg, "The passwords do not match.");
+                showMsg(forgotMsg, "Rendu password-um match aagala.");
                 return;
             }
             btn.disabled = true;
-            serverReset(f.phone.value.trim(), f.email.value.trim().toLowerCase(), f.pw.value).then(function () {
-                showMsg(forgotMsg, "✅ Password changed successfully. You can now log in.", true);
+            serverReset(f.phone.value.trim(), f.email.value.trim().toLowerCase(), f.pw.value, f.otp.value.trim()).then(function () {
+                showMsg(forgotMsg, "✅ Password maathiyaachu. Ippo login pannalaam.", true);
                 forgotForm.reset();
             }).catch(function (err) {
                 showMsg(forgotMsg, friendlyError(err));
@@ -490,7 +547,7 @@
             try { localStorage.removeItem(STORE_KEY + "Backup"); } catch (e) { }
             if (saveAll(list) || saveAll(slimList(list))) location.reload();
         }).catch(function (err) {
-            console.warn("Unable to connect to the backend:", err.message);
+            console.warn("Backend connect aagala:", err.message);
         });
     }
 
@@ -586,7 +643,7 @@
         return;
     }
 
-    
+    // Profile icon (header-la) - ella admin options-um idhula varum
     var menuBox = document.createElement("div");
     menuBox.className = "ap-menu";
     menuBox.style.cssText = "position:relative;display:flex;align-items:center;margin-right:20px;";
@@ -610,11 +667,11 @@
     var mobileMq = window.matchMedia("(max-width: 900px)");
     function placeMenu() {
         if (searchSec && hdr && !mobileMq.matches) {
-        
+            // desktop: search bar position maaraadhu, icon search-oda right-la
             menuBox.style.cssText = "position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);display:flex;align-items:center;";
             searchSec.appendChild(menuBox);
         } else if (hdr) {
-            
+            // phone: .search hide aagum, so icon-a header-la direct-a vekkirom
             menuBox.style.cssText = "position:relative;display:flex;align-items:center;order:1;margin-left:auto;margin-right:0;";
             hdr.appendChild(menuBox);
         } else {
@@ -755,7 +812,7 @@
                     saveAll(loadRaw().filter(function (r) { return r.key !== key; }));
                     location.reload();
                 }).catch(function (err) {
-                    alert("Failed to delete: " + err.message);
+                    alert("Delete aagala: " + err.message);
                 });
             });
             tools.appendChild(del);
@@ -1030,7 +1087,7 @@
         box.className = "ap-overlay ap-show";
         box.innerHTML =
             '<div class="ap-modal ap-login">' +
-            '<div class="ap-head"><h3>Admins</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
+            '<div class="ap-head"><h3>Sub Admins</h3><button type="button" class="ap-x" aria-label="Close">✕</button></div>' +
             '<div class="ap-admin-list">Loading...</div></div>';
         document.body.appendChild(box);
         var list = box.querySelector(".ap-admin-list");
@@ -1089,7 +1146,7 @@
                     rm.className = "ap-del";
                     rm.textContent = row.status === "APPROVED" ? "Remove" : "Reject";
                     rm.addEventListener("click", function () {
-                        if (!confirm(" Can I remove?" + row.username )) return;
+                        if (!confirm(row.username + " -ah remove pannalaama?")) return;
                         act("DELETE", "/api/admins/" + encodeURIComponent(row.username));
                     });
                     buttons.appendChild(rm);
@@ -1108,7 +1165,7 @@
         adminsBtn = document.createElement("button");
         adminsBtn.type = "button";
         adminsBtn.className = "ap-admins-btn";
-        adminsBtn.textContent = "Admins";
+        adminsBtn.textContent = "👥 Admins";
         adminsBtn.addEventListener("click", function () { menuPanel.hidden = true; openAdminsPanel(); });
         menuPanel.appendChild(adminsBtn);
         call("GET", "/api/admins").then(updateAdminCount).catch(function () { });
@@ -1126,7 +1183,7 @@
         var list = box.querySelector(".ap-admin-list");
         var rows = loadRaw().filter(function (r) { return r.status === "PENDING"; });
         if (!rows.length) {
-            list.textContent = "No pending places available.";
+            list.textContent = "Pending places illa.";
             return;
         }
         rows.forEach(function (r) {
@@ -1501,10 +1558,10 @@
                 form.reset();
                 preview.hidden = true;
             }).catch(function (err) {
-                alert("Failed to save data to the server:" + err.message);
+                alert("Server-la save aagala: " + err.message);
             });
         }).catch(function () {
-            alert("The image is not loading. Please try uploading a different image.");
+            alert("Image read aagala. Vera image try pannu.");
         }).then(function () {
             submitBtn.disabled = false;
             submitBtn.textContent = label;

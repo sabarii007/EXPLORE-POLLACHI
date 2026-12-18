@@ -20,7 +20,9 @@ public class AdminController {
 
     public record OtpRequest(String email) {}
 
-    public record ResetRequest(String phone, String email, String newPassword) {}
+    public record ResetRequest(String phone, String email, String newPassword, String otp) {}
+
+    public record ResetOtpRequest(String phone, String email) {}
 
     public record AdminDto(String username, String status, String name, String email, String location) {}
 
@@ -64,7 +66,7 @@ public class AdminController {
         if (users.findByEmailIgnoreCase(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Intha email already use aagirukku");
         }
-        otp.send(email);
+        otp.send("register", email);
         return Map.of("message", "OTP anuppiyachu");
     }
 
@@ -94,7 +96,7 @@ public class AdminController {
         if (users.findByEmailIgnoreCase(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Intha email already use aagirukku");
         }
-        otp.verifyAndConsume(email, body.otp());
+        otp.verifyAndConsume("register", email, body.otp());
         AdminUser u = new AdminUser();
         u.setUsername(phone);
         u.setPasswordHash(auth.hash(pw));
@@ -108,6 +110,22 @@ public class AdminController {
         return toDto(u);
     }
 
+    @PostMapping("/send-reset-otp")
+    public Map<String, String> sendResetOtp(@RequestBody ResetOtpRequest body) {
+        String phone = clean(body.phone());
+        String email = clean(body.email()).toLowerCase();
+        if (!PHONE.matcher(phone).matches() || !EMAIL.matcher(email).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sariyaana phone number matrum email kudunga");
+        }
+        throttleReset("otp:" + phone);
+        AdminUser u = users.findByUsername(phone).orElse(null);
+        // Details match aanaa mattum mail anuppum. Response rendu case-layum same (yaarum account irukka nu kandupidikka mudiyaadhu)
+        if (u != null && u.getEmail() != null && u.getEmail().equalsIgnoreCase(email)) {
+            otp.send("reset", email);
+        }
+        return Map.of("message", "Details sariyaa irundha OTP anuppiyirukkom");
+    }
+
     @PostMapping("/reset-password")
     public Map<String, String> resetPassword(@RequestBody ResetRequest body) {
         String phone = clean(body.phone());
@@ -119,6 +137,7 @@ public class AdminController {
         if (u == null || u.getEmail() == null || !u.getEmail().equalsIgnoreCase(email)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phone number illa email match aagala");
         }
+        otp.verifyAndConsume("reset", email, body.otp());
         u.setPasswordHash(auth.hash(pw));
         users.save(u);
         resetTries.remove(phone);

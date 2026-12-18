@@ -59,12 +59,13 @@ public class EmailOtpService {
         this.fromName = fromName;
     }
 
-    public void send(String email) {
+    public void send(String purpose, String email) {
+        String id = purpose + ":" + email;
         if (apiKey.isEmpty() || fromEmail.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Email service innum set aagala");
         }
         long now = System.currentTimeMillis();
-        Deque<Long> q = sends.computeIfAbsent(email, k -> new ArrayDeque<>());
+        Deque<Long> q = sends.computeIfAbsent(id, k -> new ArrayDeque<>());
         synchronized (q) {
             while (!q.isEmpty() && now - q.peekFirst() > HOUR_MS) q.pollFirst();
             if (!q.isEmpty() && now - q.peekLast() < RESEND_GAP_MS) {
@@ -87,7 +88,7 @@ public class EmailOtpService {
             String body = json.writeValueAsString(Map.of(
                     "sender", Map.of("name", fromName, "email", fromEmail),
                     "to", List.of(Map.of("email", email)),
-                    "subject", "Explore Pollachi - verification code",
+                    "subject", "reset".equals(purpose) ? "Explore Pollachi - password reset code" : "Explore Pollachi - verification code",
                     "textContent", "Your Explore Pollachi verification code is " + code
                             + "\n\nIt is valid for 10 minutes. If you did not request this, ignore this email."
             ));
@@ -110,27 +111,28 @@ public class EmailOtpService {
             log.error("Brevo email error", ex);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Email anuppa mudiyala. Konjam neram kazhichu try pannunga");
         }
-        codes.put(email, new Entry(code, now + VALID_MS, 0));
+        codes.put(id, new Entry(code, now + VALID_MS, 0));
     }
 
     /** Sariyaa irundha code-a use panni delete pannidum (oru dhadavai mattum). */
-    public void verifyAndConsume(String email, String given) {
+    public void verifyAndConsume(String purpose, String email, String given) {
+        String id = purpose + ":" + email;
         String g = given == null ? "" : given.trim();
-        Entry e = codes.get(email);
+        Entry e = codes.get(id);
         if (e == null || System.currentTimeMillis() > e.expires()) {
-            codes.remove(email);
+            codes.remove(id);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "OTP illa illa expire aagiduchu. Pudhu OTP kelunga");
         }
         boolean ok = MessageDigest.isEqual(e.code().getBytes(StandardCharsets.UTF_8), g.getBytes(StandardCharsets.UTF_8));
         if (!ok) {
             int wrong = e.wrong() + 1;
             if (wrong >= MAX_WRONG) {
-                codes.remove(email);
+                codes.remove(id);
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Romba thappu OTP. Pudhu OTP kelunga");
             }
-            codes.put(email, new Entry(e.code(), e.expires(), wrong));
+            codes.put(id, new Entry(e.code(), e.expires(), wrong));
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "OTP thappu");
         }
-        codes.remove(email);
+        codes.remove(id);
     }
 }
