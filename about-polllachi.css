@@ -883,3 +883,7 @@ img {
         gap: 5px;
     }
 }
+
+.visit-time p {
+    font-size: 13px;
+}

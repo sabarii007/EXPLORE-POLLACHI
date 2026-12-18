@@ -27,6 +27,9 @@ public class AuthService {
         if (!u.matches("[6-9][0-9]{9}")) {
             throw new IllegalStateException("ADMIN_USERNAME must be a 10 digit phone number (example: 9876543210)");
         }
+        if (adminPassword == null || adminPassword.length() < 8 || "change-me".equals(adminPassword)) {
+            throw new IllegalStateException("ADMIN_PASSWORD must be set (at least 8 characters, not the default)");
+        }
         this.adminUsername = u;
         this.adminPassword = adminPassword;
     }

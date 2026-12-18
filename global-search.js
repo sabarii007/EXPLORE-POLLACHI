@@ -5,6 +5,8 @@ const categoryPages = {
     "Restaurant": "hotel.html",
     "Tourist Place": "place.html",
     "College": "education.html",
+    "Education": "education.html",
+    "Service": "service.html",
     "Shopping": "shopping.html",
     "Supermarket": "shopping.html",
     "Textiles": "shopping.html",

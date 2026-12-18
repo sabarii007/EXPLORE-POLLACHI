@@ -15,7 +15,7 @@
 }
 
 body {
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: "Poppins", "Segoe UI", Arial, sans-serif;
   color: var(--text);
   background: #fafcfa;
   line-height: 1.6;
@@ -100,7 +100,7 @@ html {
 .navbar a {
   color: #DCE1E0;
   text-decoration: none;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .navbar a:hover,
@@ -555,6 +555,10 @@ input[type="search"]::-webkit-search-decoration {
 
   .navbar.active {
     display: flex;
+  }
+
+  .navbar a {
+    font-size: 15px;
   }
 
   .search {
