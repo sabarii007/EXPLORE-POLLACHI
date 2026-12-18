@@ -359,3 +359,42 @@ window.addEventListener("load", function () {
 
     setTimeout(() => highlightPlace(key), 500);
 });
+
+
+(function () {
+    var LINKS = {
+        facebook: "https://www.facebook.com/PollachiWaterBodiesReconstructionOrg/",
+        instagram: "https://www.instagram.com/pollachi__2.0/",
+        youtube: "https://www.youtube.com/@pollachitoday4844"
+    };
+    var LABELS = { facebook: "Facebook", instagram: "Instagram", youtube: "YouTube" };
+
+    function setup() {
+        document.querySelectorAll('img[src$="facebook.png"], img[src$="instagram.png"], img[src$="youtube.png"]').forEach(function (img) {
+            if (img.parentElement && img.parentElement.tagName === "A") return;
+            var key = /facebook/.test(img.getAttribute("src")) ? "facebook" : /instagram/.test(img.getAttribute("src")) ? "instagram" : "youtube";
+            var a = document.createElement("a");
+            a.href = LINKS[key];
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.title = LABELS[key];
+            a.setAttribute("aria-label", LABELS[key]);
+            a.style.display = "inline-flex";
+            img.parentNode.insertBefore(a, img);
+            a.appendChild(img);
+            img.alt = img.alt || LABELS[key];
+            img.style.cursor = "pointer";
+        });
+
+        document.querySelectorAll("a").forEach(function (a) {
+            var t = (a.textContent || "").trim().toLowerCase();
+            if (a.getAttribute("href") !== "#" || !LINKS[t]) return;
+            a.href = LINKS[t];
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+        });
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup);
+    else setup();
+})();
